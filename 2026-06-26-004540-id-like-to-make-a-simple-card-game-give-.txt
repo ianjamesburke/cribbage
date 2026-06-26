@@ -1,0 +1,2895 @@
+ ▐▛███▜▌   Claude Code v2.1.178
+▝▜█████▛▘  Sonnet 4.6 · Claude Max
+  ▘▘ ▝▝    ~/game
+
+
+❯ I'd like to make a simple card game. give me some options that are simple to  
+  create. like cribbage or hearts or something. what do you hthink              
+
+⏺ Here are a few good options, ranked by implementation complexity:
+
+  War — simplest possible. Each player flips a card, higher card wins both. No
+  strategy, but good for getting a card game framework in place fast.
+
+  Blackjack — slightly more complex but very self-contained. Single player vs.
+  dealer, clear win conditions, no complex scoring. Great choice if you want
+  something playable solo.
+
+  Go Fish — easy rules, good for a 2-player version against a CPU. Requires hand
+  management and a simple AI (random asking is fine).
+
+  Crazy Eights — like Uno but with a standard deck. Easy rules, works well as
+  2-player vs. CPU, and has just enough strategy to feel interesting.
+
+  Cribbage — significantly more complex. The pegging phase and crib scoring
+  (15s, pairs, runs, nobs) require a lot of logic. Fun but probably 3-4x the
+  work of the others.
+
+  Hearts — medium complexity. Passing phase, trick-taking, shooting the moon
+  adds a wrinkle. Needs decent CPU AI to be enjoyable.
+
+  My recommendation: Blackjack if you want something polished quickly, or Crazy 
+  Eights if you want a 2-player feel. Both have simple enough rules that the UI
+  and game logic won't fight each other.
+
+  What sounds most fun to you? And do you have a preferred tech stack (plain
+  HTML/JS, React, Python terminal, etc.)?
+
+✻ Cogitated for 9s
+
+❯ lets go for cribbage                                                          
+
+⏺ Cribbage is a great choice — lots of satisfying logic to implement. Before I
+  start, what tech stack do you want to use?
+
+  - Plain HTML/CSS/JS — no build step, runs in a browser, easy to share
+  - React — component-based, good for card UI state management
+  - Python (terminal) — text-based, fastest to prototype
+  - Something else
+
+✻ Crunched for 6s
+
+❯ it's in plexi app                                                             
+
+⏺ Let me check what's already in the project directory to understand the Plexi
+  app setup.
+
+  Listed 1 directory (ctrl+o to expand)
+
+⏺ The directory is empty aside from the CLAUDE.md. I'm not familiar with "Plexi
+  app" — can you tell me more about it? Is it a specific framework, editor, or
+  platform? That'll help me set things up correctly.
+
+✻ Cogitated for 8s
+
+❯ check the cli                                                                 
+
+⏺ Bash(which plexi 2>/dev/null || npx plexi --help 2>/dev/null || plexi --help
+      2>/dev/null || echo "not found")
+  ⎿  /usr/local/bin/plexi
+
+⏺ Bash(plexi --help 2>&1)
+  ⎿  Plexi — the last app you'll ever need
+
+     Usage: plexi [OPTIONS] [COMMAND]
+     … +38 lines (ctrl+o to expand)
+
+⏺ Bash(plexi app --help 2>&1)
+  ⎿  Manage your Plexi apps — open, install, list, scaffold, and inspect
+
+     Usage: plexi app <COMMAND>
+     … +25 lines (ctrl+o to expand)
+
+⏺ Bash(plexi app init --help 2>&1)
+  ⎿  Create a new app from a template.
+
+     Scaffolds the folder structure and files you need to build a Plexi app
+     … +70 lines (ctrl+o to expand)
+
+⏺ Got it — Plexi is a TUI/canvas app framework with a Python SDK. Let me look at
+  the SDK and any examples before scaffolding cribbage.
+
+⏺ Bash(plexi app list 2>&1 | head -30)
+  ⎿  [2026-06-25 23:34:37] [WARN] [plexi::app::registry] AppRegistry: skipp
+     ing Some("wasm-poc"): no manifest.toml: No such file or directory (os
+     error 2)
+     … +19 lines (ctrl+o to expand)
+
+  Read 1 file, listed 1 directory (ctrl+o to expand)
+
+⏺ Now let me check the sudoku app in the workspace to see the existing pattern.
+
+  Searched for 1 pattern, read 1 file, listed 1 directory (ctrl+o to expand)
+  ⎿  Interrupted · What should Claude do instead?
+
+❯ add a note to claudmd file that we are using plexi cli to make plexi apps     
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ Update(CLAUDE.md)  ⎿  Added 4 lines
+      1  # Game Projects
+      2  
+      3 +## Tech Stack                                                   
+      4 +                                                                
+      5 +Apps are built using the Plexi CLI (`plexi`) and the Plexi Pytho
+        +n SDK (`plexi_sdk`). Use `plexi app init <name>` to scaffold a n
+        +ew app into the workspace.                                      
+      6 +                                                                
+      7  ## Workflow
+      8  
+      9  When creating a new app, initialize git in that app's specific f
+         older (not the root), following the pattern used in the sudoku e
+         xample.
+
+⏺ Done. Added a Tech Stack section to CLAUDE.md noting the Plexi CLI and SDK.
+
+✻ Cogitated for 8s
+
+❯ lets make cribbage game                                                       
+
+⏺ Let me scaffold the app first, then I'll build it out.
+
+⏺ Bash(plexi app init cribbage --open 2>&1)
+  ⎿    Python venv: /Users/ashleyyoung/game/.plexi/apps/cribbage/.venv/bin/
+     python
+     Created app 'cribbage' at /Users/ashleyyoung/game/.plexi/apps/cribbage
+     … +5 lines (ctrl+o to expand)
+
+  Listed 1 directory (ctrl+o to expand)
+  ⎿  Interrupted · What should Claude do instead?
+
+❯ what are you doing. why taking so long not thinking                           
+
+⏺ Fair point. Writing the game now.
+
+⏺ Write(.plexi/apps/cribbage/main.py)
+  ⎿  Error writing file
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ Write(.plexi/apps/cribbage/main.py)
+  ⎿  Added 881 lines, removed 25 lines
+        1  #!/usr/bin/env python3
+        2 -"""Cribbage - app generated by `plexi app init`."""           
+        2 +"""Cribbage — 2-player (human vs CPU) Plexi canvas app."""    
+        3  
+        4  from __future__ import annotations
+        5 +import random                                                 
+        6 +import itertools                                              
+        7  
+        6 -from plexi_sdk import log, state                              
+        7 -from plexi_sdk.effects import SetState, SetTitle              
+        8 -from plexi_sdk.events import KeyEvent                         
+        9 -from plexi_sdk.ui import AppBar, Column, FooterKeys, Text     
+        8 +import plexi_sdk as sdk                                       
+        9 +from plexi_sdk import state                                   
+       10 +from plexi_sdk.effects import SetState, SetStatus, SetTitle, S
+          +etMouseTracking                                               
+       11 +from plexi_sdk.events import KeyEvent, MouseEvent, Resize     
+       12 +from plexi_sdk.ui import AppBar, Canvas, CanvasRect, CanvasTex
+          +t, Column, FooterKeys                                         
+       13  
+       14 +# ── Constants ───────────────────────────────────────────────
+          +──────────────────                                            
+       15  
+       12 -def init(size, args):                                         
+       13 -    log.info("Cribbage initialized")                          
+       14 -    return [                                                  
+       15 -        SetTitle("Cribbage"),                                 
+       16 -        SetState({"count": 0}),                               
+       17 -    ]                                                         
+       16 +SUITS = ["♠", "♥", "♦", "♣"]                                  
+       17 +RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J
+          +", "Q", "K"]                                                  
+       18 +WIN_SCORE = 121                                               
+       19  
+       20 +C_BG       = "#181825"                                        
+       21 +C_SURFACE  = "#1e1e2e"                                        
+       22 +C_BORDER   = "#45475a"                                        
+       23 +C_TEXT     = "#cdd6f4"                                        
+       24 +C_MUTED    = "#6c7086"                                        
+       25 +C_ACCENT   = "#cba6f7"                                        
+       26 +C_GREEN    = "#a6e3a1"                                        
+       27 +C_RED      = "#f38ba8"                                        
+       28 +C_YELLOW   = "#f9e2af"                                        
+       29 +C_BLUE     = "#89b4fa"                                        
+       30 +C_SELECTED = "#313244"                                        
+       31 +C_HEARTS   = "#f38ba8"                                        
+       32 +C_SPADES   = "#cdd6f4"                                        
+       33  
+       34 +# ── Card helpers ────────────────────────────────────────────
+          +──────────────────                                            
+       35 +                                                              
+       36 +def card_value(rank_idx):                                     
+       37 +    return min(rank_idx + 1, 10)                              
+       38 +                                                              
+       39 +def card_str(card):                                           
+       40 +    r, s = card                                               
+       41 +    return f"{RANKS[r]}{SUITS[s]}"                            
+       42 +                                                              
+       43 +def card_color(card):                                         
+       44 +    _, s = card                                               
+       45 +    return C_HEARTS if s in (1, 2) else C_SPADES              
+       46 +                                                              
+       47 +def new_deck():                                               
+       48 +    deck = [(r, s) for r in range(13) for s in range(4)]      
+       49 +    random.shuffle(deck)                                      
+       50 +    return deck                                               
+       51 +                                                              
+       52 +# ── Scoring ─────────────────────────────────────────────────
+          +──────────────────                                            
+       53 +                                                              
+       54 +def score_hand(hand, starter, is_crib=False):                 
+       55 +    cards = hand + [starter]                                  
+       56 +    vals = [card_value(r) for r, s in cards]                  
+       57 +    ranks = [r for r, s in cards]                             
+       58 +    suits = [s for r, s in cards]                             
+       59 +    breakdown = []                                            
+       60 +    total = 0                                                 
+       61 +                                                              
+       62 +    # Fifteens                                                
+       63 +    fifteens = 0                                              
+       64 +    for size in range(2, 6):                                  
+       65 +        for combo in itertools.combinations(range(5), size):  
+       66 +            if sum(vals[i] for i in combo) == 15:             
+       67 +                fifteens += 1                                 
+       68 +    if fifteens:                                              
+       69 +        pts = fifteens * 2                                    
+       70 +        total += pts                                          
+       71 +        breakdown.append(f"{fifteens}x15={pts}")              
+       72 +                                                              
+       73 +    # Pairs                                                   
+       74 +    pairs = 0                                                 
+       75 +    for i, j in itertools.combinations(range(5), 2):          
+       76 +        if ranks[i] == ranks[j]:                              
+       77 +            pairs += 1                                        
+       78 +    if pairs:                                                 
+       79 +        pts = pairs * 2                                       
+       80 +        total += pts                                          
+       81 +        breakdown.append(f"{pairs}xpair={pts}")               
+       82 +                                                              
+       83 +    # Runs                                                    
+       84 +    for size in range(5, 2, -1):                              
+       85 +        found = []                                            
+       86 +        for combo in itertools.combinations(range(5), size):  
+       87 +            combo_ranks = sorted(ranks[i] for i in combo)     
+       88 +            if combo_ranks == list(range(combo_ranks[0], combo
+          +_ranks[0] + size)):                                           
+       89 +                found.append(combo)                           
+       90 +        if found:                                             
+       91 +            pts = len(found) * size                           
+       92 +            total += pts                                      
+       93 +            breakdown.append(f"{len(found)}xrun{size}={pts}") 
+       94 +            break                                             
+       95 +                                                              
+       96 +    # Flush                                                   
+       97 +    hand_suits = [s for r, s in hand]                         
+       98 +    if len(set(hand_suits)) == 1:                             
+       99 +        if suits[4] == hand_suits[0]:                         
+      100 +            total += 5                                        
+      101 +            breakdown.append("flush5=5")                      
+      102 +        elif not is_crib:                                     
+      103 +            total += 4                                        
+      104 +            breakdown.append("flush4=4")                      
+      105 +                                                              
+      106 +    # Nobs                                                    
+      107 +    starter_suit = suits[4]                                   
+      108 +    for r, s in hand:                                         
+      109 +        if r == 10 and s == starter_suit:                     
+      110 +            total += 1                                        
+      111 +            breakdown.append("nobs=1")                        
+      112 +                                                              
+      113 +    return total, breakdown                                   
+      114 +                                                              
+      115 +def score_play_sequence(sequence):                            
+      116 +    if not sequence:                                          
+      117 +        return 0                                              
+      118 +    total = 0                                                 
+      119 +    vals = [card_value(r) for r, s in sequence]               
+      120 +    count = sum(vals)                                         
+      121 +                                                              
+      122 +    if count == 15:                                           
+      123 +        total += 2                                            
+      124 +    if count == 31:                                           
+      125 +        total += 2                                            
+      126 +                                                              
+      127 +    # Pairs at end                                            
+      128 +    if len(sequence) >= 2:                                    
+      129 +        tail_rank = sequence[-1][0]                           
+      130 +        pair_count = 0                                        
+      131 +        for card in reversed(sequence):                       
+      132 +            if card[0] == tail_rank:                          
+      133 +                pair_count += 1                               
+      134 +            else:                                             
+      135 +                break                                         
+      136 +        if pair_count >= 2:                                   
+      137 +            total += [0, 0, 2, 6, 12][pair_count]             
+      138 +                                                              
+      139 +    # Runs at end                                             
+      140 +    for size in range(min(len(sequence), 5), 2, -1):          
+      141 +        tail = sequence[-size:]                               
+      142 +        tail_ranks = sorted(c[0] for c in tail)               
+      143 +        if tail_ranks == list(range(tail_ranks[0], tail_ranks[
+          +0] + size)):                                                  
+      144 +            total += size                                     
+      145 +            break                                             
+      146 +                                                              
+      147 +    return total                                              
+      148 +                                                              
+      149 +# ── CPU logic ───────────────────────────────────────────────
+          +──────────────────                                            
+      150 +                                                              
+      151 +def cpu_choose_crib(hand):                                    
+      152 +    best_score = -1                                           
+      153 +    best_discard = (0, 1)                                     
+      154 +    indices = list(range(len(hand)))                          
+      155 +    for i, j in itertools.combinations(indices, 2):           
+      156 +        keep = [hand[k] for k in indices if k != i and k != j]
+      157 +        score = 0                                             
+      158 +        for _ in range(8):                                    
+      159 +            deck = new_deck()                                 
+      160 +            deck = [c for c in deck if c not in hand]         
+      161 +            fake_starter = deck[0]                            
+      162 +            s, _ = score_hand(keep, fake_starter)             
+      163 +            score += s                                        
+      164 +        if score > best_score:                                
+      165 +            best_score = score                                
+      166 +            best_discard = (i, j)                             
+      167 +    return list(best_discard)                                 
+      168 +                                                              
+      169 +def cpu_play_card(hand, sequence, running_count):             
+      170 +    best_pts = -1                                             
+      171 +    best_idx = None                                           
+      172 +    for i, card in enumerate(hand):                           
+      173 +        v = card_value(card[0])                               
+      174 +        if running_count + v > 31:                            
+      175 +            continue                                          
+      176 +        pts = score_play_sequence(sequence + [card])          
+      177 +        if pts > best_pts or best_idx is None:                
+      178 +            best_pts = pts                                    
+      179 +            best_idx = i                                      
+      180 +    return best_idx                                           
+      181 +                                                              
+      182 +# ── State ───────────────────────────────────────────────────
+          +───────────────────                                           
+      183 +                                                              
+      184 +def blank():                                                  
+      185 +    return {                                                  
+      186 +        "screen": "menu",                                     
+      187 +        "phase": "deal",                                      
+      188 +        "dealer": 0,                                          
+      189 +        "player_score": 0,                                    
+      190 +        "cpu_score": 0,                                       
+      191 +        "deck": [],                                           
+      192 +        "player_hand": [],                                    
+      193 +        "cpu_hand": [],                                       
+      194 +        "crib": [],                                           
+      195 +        "starter": None,                                      
+      196 +        "selected": [],                                       
+      197 +        "play_sequence": [],                                  
+      198 +        "play_pile": [],                                      
+      199 +        "player_play_hand": [],                               
+      200 +        "cpu_play_hand": [],                                  
+      201 +        "running_count": 0,                                   
+      202 +        "current_player": 0,                                  
+      203 +        "player_passed": False,                               
+      204 +        "cpu_passed": False,                                  
+      205 +        "message": "Welcome to Cribbage!",                    
+      206 +        "score_breakdown": [],                                
+      207 +        "show_phase": "player",                               
+      208 +        "last_score": 0,                                      
+      209 +    }                                                         
+      210 +                                                              
+      211 +def load():                                                   
+      212 +    b = blank()                                               
+      213 +    return {k: state.get(k, v) for k, v in b.items()}         
+      214 +                                                              
+      215 +# ── Game logic ──────────────────────────────────────────────
+          +──────────────────                                            
+      216 +                                                              
+      217 +def deal(d):                                                  
+      218 +    deck = new_deck()                                         
+      219 +    player_hand = deck[:6]                                    
+      220 +    cpu_hand = deck[6:12]                                     
+      221 +    deck = deck[12:]                                          
+      222 +    dealer = int(d.get("dealer", 0))                          
+      223 +    return {                                                  
+      224 +        **d,                                                  
+      225 +        "phase": "discard",                                   
+      226 +        "deck": deck,                                         
+      227 +        "player_hand": player_hand,                           
+      228 +        "cpu_hand": cpu_hand,                                 
+      229 +        "crib": [],                                           
+      230 +        "starter": None,                                      
+      231 +        "selected": [],                                       
+      232 +        "play_sequence": [],                                  
+      233 +        "play_pile": [],                                      
+      234 +        "player_play_hand": [],                               
+      235 +        "cpu_play_hand": [],                                  
+      236 +        "running_count": 0,                                   
+      237 +        "current_player": 1 - dealer,                         
+      238 +        "player_passed": False,                               
+      239 +        "cpu_passed": False,                                  
+      240 +        "message": "Select 2 cards to discard to the crib",   
+      241 +        "score_breakdown": [],                                
+      242 +        "show_phase": "player",                               
+      243 +    }                                                         
+      244 +                                                              
+      245 +def do_discard(d):                                            
+      246 +    selected = list(d.get("selected", []))                    
+      247 +    player_hand = list(d.get("player_hand", []))              
+      248 +    crib = list(d.get("crib", []))                            
+      249 +    cpu_hand = list(d.get("cpu_hand", []))                    
+      250 +                                                              
+      251 +    discards = [player_hand[i] for i in sorted(selected, rever
+          +se=True)]                                                     
+      252 +    for i in sorted(selected, reverse=True):                  
+      253 +        player_hand.pop(i)                                    
+      254 +    crib.extend(discards)                                     
+      255 +                                                              
+      256 +    cpu_discard_idx = cpu_choose_crib(cpu_hand)               
+      257 +    cpu_discards = [cpu_hand[i] for i in sorted(cpu_discard_id
+          +x, reverse=True)]                                             
+      258 +    for i in sorted(cpu_discard_idx, reverse=True):           
+      259 +        cpu_hand.pop(i)                                       
+      260 +    crib.extend(cpu_discards)                                 
+      261 +                                                              
+      262 +    deck = list(d.get("deck", []))                            
+      263 +    starter = deck.pop(0)                                     
+      264 +                                                              
+      265 +    dealer = int(d.get("dealer", 0))                          
+      266 +    player_score = int(d.get("player_score", 0))              
+      267 +    cpu_score = int(d.get("cpu_score", 0))                    
+      268 +    msg = "Starter cut! Non-dealer leads pegging."            
+      269 +    if starter[0] == 10:  # Jack — his heels                  
+      270 +        if dealer == 0:                                       
+      271 +            player_score = min(player_score + 2, WIN_SCORE)   
+      272 +            msg = "His heels! You score 2. Non-dealer leads." 
+      273 +        else:                                                 
+      274 +            cpu_score = min(cpu_score + 2, WIN_SCORE)         
+      275 +            msg = "His heels! CPU scores 2. Non-dealer leads."
+      276 +                                                              
+      277 +    lead = 1 - dealer                                         
+      278 +    d2 = {                                                    
+      279 +        **d,                                                  
+      280 +        "phase": "play",                                      
+      281 +        "player_hand": player_hand,                           
+      282 +        "cpu_hand": cpu_hand,                                 
+      283 +        "crib": crib,                                         
+      284 +        "starter": starter,                                   
+      285 +        "deck": deck,                                         
+      286 +        "selected": [],                                       
+      287 +        "player_play_hand": list(player_hand),                
+      288 +        "cpu_play_hand": list(cpu_hand),                      
+      289 +        "running_count": 0,                                   
+      290 +        "current_player": lead,                               
+      291 +        "player_passed": False,                               
+      292 +        "cpu_passed": False,                                  
+      293 +        "message": msg,                                       
+      294 +        "player_score": player_score,                         
+      295 +        "cpu_score": cpu_score,                               
+      296 +        "play_sequence": [],                                  
+      297 +        "play_pile": [],                                      
+      298 +    }                                                         
+      299 +    w = check_winner(d2)                                      
+      300 +    if w:                                                     
+      301 +        return w                                              
+      302 +    if lead == 1:                                             
+      303 +        return cpu_play_turn(d2)                              
+      304 +    return d2                                                 
+      305 +                                                              
+      306 +def check_winner(d):                                          
+      307 +    if int(d.get("player_score", 0)) >= WIN_SCORE:            
+      308 +        return {**d, "phase": "game_over", "message": "You win
+          +!"}                                                           
+      309 +    if int(d.get("cpu_score", 0)) >= WIN_SCORE:               
+      310 +        return {**d, "phase": "game_over", "message": "CPU win
+          +s!"}                                                          
+      311 +    return None                                               
+      312 +                                                              
+      313 +def play_card(d, card_idx):                                   
+      314 +    player_play_hand = list(d.get("player_play_hand", []))    
+      315 +    if card_idx >= len(player_play_hand):                     
+      316 +        return d                                              
+      317 +    card = player_play_hand[card_idx]                         
+      318 +    v = card_value(card[0])                                   
+      319 +    running_count = int(d.get("running_count", 0))            
+      320 +    if running_count + v > 31:                                
+      321 +        return {**d, "message": "That exceeds 31! Press G to s
+          +ay Go."}                                                      
+      322 +                                                              
+      323 +    player_play_hand.pop(card_idx)                            
+      324 +    sequence = list(d.get("play_sequence", [])) + [card]      
+      325 +    pile = list(d.get("play_pile", [])) + [card]              
+      326 +    running_count += v                                        
+      327 +                                                              
+      328 +    pts = score_play_sequence(sequence)                       
+      329 +    player_score = int(d.get("player_score", 0)) + pts        
+      330 +    msg = f"You play {card_str(card)}. Count: {running_count}"
+      331 +    if pts:                                                   
+      332 +        msg += f"  +{pts}!"                                   
+      333 +                                                              
+      334 +    d2 = {                                                    
+      335 +        **d,                                                  
+      336 +        "player_play_hand": player_play_hand,                 
+      337 +        "play_sequence": sequence,                            
+      338 +        "play_pile": pile,                                    
+      339 +        "running_count": running_count,                       
+      340 +        "player_score": player_score,                         
+      341 +        "current_player": 1,                                  
+      342 +        "player_passed": False,                               
+      343 +        "message": msg,                                       
+      344 +    }                                                         
+      345 +    w = check_winner(d2)                                      
+      346 +    if w:                                                     
+      347 +        return w                                              
+      348 +                                                              
+      349 +    if not d2.get("player_play_hand") and not d2.get("cpu_play
+          +_hand"):                                                      
+      350 +        player_score2 = int(d2.get("player_score", 0)) + 1    
+      351 +        d2 = {**d2, "player_score": player_score2, "message": 
+          +msg + "  +1 last card"}                                       
+      352 +        w = check_winner(d2)                                  
+      353 +        return w if w else advance_to_show(d2)                
+      354 +                                                              
+      355 +    return cpu_play_turn(d2)                                  
+      356 +                                                              
+      357 +def cpu_play_turn(d):                                         
+      358 +    while True:                                               
+      359 +        cpu_play_hand = list(d.get("cpu_play_hand", []))      
+      360 +        running_count = int(d.get("running_count", 0))        
+      361 +        current_player = int(d.get("current_player", 1))      
+      362 +        player_passed = bool(d.get("player_passed", False))   
+      363 +        cpu_passed = bool(d.get("cpu_passed", False))         
+      364 +                                                              
+      365 +        if current_player != 1:                               
+      366 +            break                                             
+      367 +                                                              
+      368 +        idx = cpu_play_card(cpu_play_hand, list(d.get("play_se
+          +quence", [])), running_count)                                 
+      369 +        if idx is None:                                       
+      370 +            if player_passed:                                 
+      371 +                # Both passed — last card to player (they play
+          +ed before CPU passed)                                         
+      372 +                player_score = int(d.get("player_score", 0)) +
+          + 1                                                            
+      373 +                d = {                                         
+      374 +                    **d,                                      
+      375 +                    "play_sequence": [],                      
+      376 +                    "running_count": 0,                       
+      377 +                    "player_passed": False,                   
+      378 +                    "cpu_passed": False,                      
+      379 +                    "player_score": player_score,             
+      380 +                    "current_player": 0,                      
+      381 +                    "message": "Go! You get 1. New round.",   
+      382 +                }                                             
+      383 +                w = check_winner(d)                           
+      384 +                if w:                                         
+      385 +                    return w                                  
+      386 +                if not d.get("player_play_hand") and not d.get
+          +("cpu_play_hand"):                                            
+      387 +                    return advance_to_show(d)                 
+      388 +                break                                         
+      389 +            else:                                             
+      390 +                d = {**d, "cpu_passed": True, "current_player"
+          +: 0, "message": "CPU says Go! Play or press G."}              
+      391 +                break                                         
+      392 +        else:                                                 
+      393 +            card = cpu_play_hand[idx]                         
+      394 +            v = card_value(card[0])                           
+      395 +            cpu_play_hand.pop(idx)                            
+      396 +            sequence = list(d.get("play_sequence", [])) + [car
+          +d]                                                            
+      397 +            pile = list(d.get("play_pile", [])) + [card]      
+      398 +            running_count += v                                
+      399 +            pts = score_play_sequence(sequence)               
+      400 +            cpu_score = int(d.get("cpu_score", 0)) + pts      
+      401 +            msg = f"CPU plays {card_str(card)}. Count: {runnin
+          +g_count}"                                                     
+      402 +            if pts:                                           
+      403 +                msg += f"  +{pts}!"                           
+      404 +            d = {                                             
+      405 +                **d,                                          
+      406 +                "cpu_play_hand": cpu_play_hand,               
+      407 +                "play_sequence": sequence,                    
+      408 +                "play_pile": pile,                            
+      409 +                "running_count": running_count,               
+      410 +                "cpu_score": cpu_score,                       
+      411 +                "current_player": 0,                          
+      412 +                "cpu_passed": False,                          
+      413 +                "message": msg,                               
+      414 +            }                                                 
+      415 +            w = check_winner(d)                               
+      416 +            if w:                                             
+      417 +                return w                                      
+      418 +            if not d.get("player_play_hand") and not d.get("cp
+          +u_play_hand"):                                                
+      419 +                cpu_score2 = int(d.get("cpu_score", 0)) + 1   
+      420 +                d = {**d, "cpu_score": cpu_score2, "message": 
+          +msg + "  +1 last card"}                                       
+      421 +                w = check_winner(d)                           
+      422 +                return w if w else advance_to_show(d)         
+      423 +            break                                             
+      424 +                                                              
+      425 +    return d                                                  
+      426 +                                                              
+      427 +def player_go(d):                                             
+      428 +    cpu_passed = bool(d.get("cpu_passed", False))             
+      429 +    if cpu_passed:                                            
+      430 +        cpu_score = int(d.get("cpu_score", 0)) + 1            
+      431 +        d2 = {                                                
+      432 +            **d,                                              
+      433 +            "play_sequence": [],                              
+      434 +            "running_count": 0,                               
+      435 +            "player_passed": False,                           
+      436 +            "cpu_passed": False,                              
+      437 +            "cpu_score": cpu_score,                           
+      438 +            "current_player": 0,                              
+      439 +            "message": "Go! CPU gets 1. New round.",          
+      440 +        }                                                     
+      441 +        w = check_winner(d2)                                  
+      442 +        if w:                                                 
+      443 +            return w                                          
+      444 +        if not d2.get("player_play_hand") and not d2.get("cpu_
+          +play_hand"):                                                  
+      445 +            return advance_to_show(d2)                        
+      446 +        return d2                                             
+      447 +    else:                                                     
+      448 +        d2 = {**d, "player_passed": True, "current_player": 1,
+          + "message": "You say Go! CPU plays."}                         
+      449 +        return cpu_play_turn(d2)                              
+      450 +                                                              
+      451 +def advance_to_show(d):                                       
+      452 +    return {**d, "phase": "show", "show_phase": "player", "mes
+          +sage": "Pegging done! Count your hands."}                     
+      453 +                                                              
+      454 +def do_show(d):                                               
+      455 +    show_phase = str(d.get("show_phase", "player"))           
+      456 +    starter = d.get("starter")                                
+      457 +    dealer = int(d.get("dealer", 0))                          
+      458 +                                                              
+      459 +    if show_phase == "player":                                
+      460 +        hand = list(d.get("player_hand", []))                 
+      461 +        pts, breakdown = score_hand(hand, starter)            
+      462 +        player_score = int(d.get("player_score", 0)) + pts    
+      463 +        d2 = {**d, "player_score": player_score, "score_breakd
+          +own": breakdown, "show_phase": "cpu",                         
+      464 +               "message": f"Your hand scores {pts}!", "last_sc
+          +ore": pts}                                                    
+      465 +        w = check_winner(d2)                                  
+      466 +        return w if w else d2                                 
+      467 +                                                              
+      468 +    if show_phase == "cpu":                                   
+      469 +        hand = list(d.get("cpu_hand", []))                    
+      470 +        pts, breakdown = score_hand(hand, starter)            
+      471 +        cpu_score = int(d.get("cpu_score", 0)) + pts          
+      472 +        d2 = {**d, "cpu_score": cpu_score, "score_breakdown": 
+          +breakdown, "show_phase": "crib",                              
+      473 +               "message": f"CPU hand scores {pts}.", "last_sco
+          +re": pts}                                                     
+      474 +        w = check_winner(d2)                                  
+      475 +        return w if w else d2                                 
+      476 +                                                              
+      477 +    if show_phase == "crib":                                  
+      478 +        crib = list(d.get("crib", []))                        
+      479 +        pts, breakdown = score_hand(crib, starter, is_crib=Tru
+          +e)                                                            
+      480 +        if dealer == 0:                                       
+      481 +            player_score = int(d.get("player_score", 0)) + pts
+      482 +            msg = f"Your crib scores {pts}!"                  
+      483 +            d2 = {**d, "player_score": player_score}          
+      484 +        else:                                                 
+      485 +            cpu_score = int(d.get("cpu_score", 0)) + pts      
+      486 +            msg = f"CPU's crib scores {pts}."                 
+      487 +            d2 = {**d, "cpu_score": cpu_score}                
+      488 +        d2 = {**d2, "score_breakdown": breakdown, "message": m
+          +sg, "last_score": pts,                                        
+      489 +              "phase": "deal", "dealer": 1 - dealer}          
+      490 +        w = check_winner(d2)                                  
+      491 +        return w if w else d2                                 
+      492 +                                                              
+      493 +    return d                                                  
+      494 +                                                              
+      495 +# ── Init / Update / View ────────────────────────────────────
+          +──────────────────                                            
+      496 +                                                              
+      497 +def init(size, args):                                         
+      498 +    d = load()                                                
+      499 +    missing = {k: v for k, v in blank().items() if state.get(k
+          +) is None}                                                    
+      500 +    effects = [SetTitle("Cribbage"), SetStatus("Cribbage vs CP
+          +U"), SetMouseTracking(True)]                                  
+      501 +    if missing:                                               
+      502 +        effects.append(SetState(missing))                     
+      503 +    return effects                                            
+      504 +                                                              
+      505  def update(event):
+      506 +    if isinstance(event, Resize):                             
+      507 +        return []                                             
+      508 +    d = load()                                                
+      509 +    if isinstance(event, MouseEvent) and event.pressed:       
+      510 +        return _mouse(d, event.x, event.y)                    
+      511      if isinstance(event, KeyEvent) and event.pressed:
+       22 -        if event.key in ("equals", "plus"):                   
+       23 -            return [SetState({"count": state.get("count", 0) +
+          - 1})]                                                         
+       24 -        if event.key == "minus":                              
+       25 -            return [SetState({"count": state.get("count", 0) -
+          - 1})]                                                         
+       26 -        if event.key == "r":                                  
+       27 -            return [SetState({"count": 0})]                   
+      512 +        return _key(d, event.key)                             
+      513      return []
+      514  
+      515 +def _key(d, key):                                             
+      516 +    screen = str(d.get("screen", "menu"))                     
+      517 +    phase = str(d.get("phase", "deal"))                       
+      518  
+      519 +    if key == "q":                                            
+      520 +        return [SetState(blank()), SetStatus("Cribbage vs CPU"
+          +)]                                                            
+      521 +                                                              
+      522 +    if screen == "menu":                                      
+      523 +        if key in ("return", "space"):                        
+      524 +            d2 = deal({**blank(), "screen": "game"})          
+      525 +            return [SetState(d2), SetStatus("Deal!")]         
+      526 +        return []                                             
+      527 +                                                              
+      528 +    if phase == "discard":                                    
+      529 +        if key in ("return", "space"):                        
+      530 +            if len(list(d.get("selected", []))) == 2:         
+      531 +                d2 = do_discard(d)                            
+      532 +                return [SetState(d2), SetStatus(d2["message"])
+          +]                                                             
+      533 +            return [SetStatus("Select exactly 2 cards first")]
+      534 +        if key in "123456":                                   
+      535 +            idx = int(key) - 1                                
+      536 +            if idx < len(list(d.get("player_hand", []))):     
+      537 +                selected = list(d.get("selected", []))        
+      538 +                if idx in selected:                           
+      539 +                    selected.remove(idx)                      
+      540 +                elif len(selected) < 2:                       
+      541 +                    selected.append(idx)                      
+      542 +                return [SetState({"selected": selected})]     
+      543 +        return []                                             
+      544 +                                                              
+      545 +    if phase == "play":                                       
+      546 +        if int(d.get("current_player", 0)) != 0:              
+      547 +            return []                                         
+      548 +        if key == "g":                                        
+      549 +            d2 = player_go(d)                                 
+      550 +            return [SetState(d2), SetStatus(d2["message"])]   
+      551 +        if key in "1234":                                     
+      552 +            idx = int(key) - 1                                
+      553 +            if idx < len(list(d.get("player_play_hand", []))):
+      554 +                d2 = play_card(d, idx)                        
+      555 +                return [SetState(d2), SetStatus(d2["message"])
+          +]                                                             
+      556 +        return []                                             
+      557 +                                                              
+      558 +    if phase == "show":                                       
+      559 +        if key in ("return", "space", "n"):                   
+      560 +            d2 = do_show(d)                                   
+      561 +            return [SetState(d2), SetStatus(d2["message"])]   
+      562 +        return []                                             
+      563 +                                                              
+      564 +    if phase == "deal":                                       
+      565 +        if key in ("return", "space", "d"):                   
+      566 +            d2 = deal(d)                                      
+      567 +            return [SetState(d2), SetStatus(d2["message"])]   
+      568 +        return []                                             
+      569 +                                                              
+      570 +    if phase == "game_over":                                  
+      571 +        if key in ("return", "space", "r"):                   
+      572 +            d2 = deal({**blank(), "screen": "game"})          
+      573 +            return [SetState(d2), SetStatus("New game!")]     
+      574 +        return []                                             
+      575 +                                                              
+      576 +    return []                                                 
+      577 +                                                              
+      578 +def _mouse(d, x, y):                                          
+      579 +    screen = str(d.get("screen", "menu"))                     
+      580 +    phase = str(d.get("phase", "deal"))                       
+      581 +                                                              
+      582 +    if screen == "menu":                                      
+      583 +        w, h = sdk.canvas_width, sdk.canvas_height            
+      584 +        bx = (w - 200) / 2                                    
+      585 +        by = h / 2 + 10                                       
+      586 +        if bx <= x <= bx + 200 and by <= y <= by + 50:        
+      587 +            d2 = deal({**blank(), "screen": "game"})          
+      588 +            return [SetState(d2), SetStatus("Deal!")]         
+      589 +        return []                                             
+      590 +                                                              
+      591 +    if phase == "discard":                                    
+      592 +        hit = _hit_card(d, x, y, "player_hand")               
+      593 +        if hit is not None:                                   
+      594 +            selected = list(d.get("selected", []))            
+      595 +            if hit in selected:                               
+      596 +                selected.remove(hit)                          
+      597 +            elif len(selected) < 2:                           
+      598 +                selected.append(hit)                          
+      599 +            return [SetState({"selected": selected})]         
+      600 +        bx, by, bw, bh = _confirm_btn_rect()                  
+      601 +        if bx <= x <= bx + bw and by <= y <= by + bh:         
+      602 +            if len(list(d.get("selected", []))) == 2:         
+      603 +                d2 = do_discard(d)                            
+      604 +                return [SetState(d2), SetStatus(d2["message"])
+          +]                                                             
+      605 +        return []                                             
+      606 +                                                              
+      607 +    if phase == "play":                                       
+      608 +        if int(d.get("current_player", 0)) != 0:              
+      609 +            return []                                         
+      610 +        hit = _hit_card(d, x, y, "player_play_hand")          
+      611 +        if hit is not None:                                   
+      612 +            d2 = play_card(d, hit)                            
+      613 +            return [SetState(d2), SetStatus(d2["message"])]   
+      614 +        bx, by, bw, bh = _go_btn_rect()                       
+      615 +        if bx <= x <= bx + bw and by <= y <= by + bh:         
+      616 +            d2 = player_go(d)                                 
+      617 +            return [SetState(d2), SetStatus(d2["message"])]   
+      618 +        return []                                             
+      619 +                                                              
+      620 +    if phase == "show":                                       
+      621 +        bx, by, bw, bh = _confirm_btn_rect()                  
+      622 +        if bx <= x <= bx + bw and by <= y <= by + bh:         
+      623 +            d2 = do_show(d)                                   
+      624 +            return [SetState(d2), SetStatus(d2["message"])]   
+      625 +        return []                                             
+      626 +                                                              
+      627 +    if phase in ("deal", "game_over"):                        
+      628 +        bx, by, bw, bh = _confirm_btn_rect()                  
+      629 +        if bx <= x <= bx + bw and by <= y <= by + bh:         
+      630 +            d2 = deal({**blank(), "screen": "game"} if phase =
+          += "game_over" else d)                                         
+      631 +            return [SetState(d2), SetStatus(d2["message"])]   
+      632 +        return []                                             
+      633 +                                                              
+      634 +    return []                                                 
+      635 +                                                              
+      636 +# ── Layout helpers ──────────────────────────────────────────
+          +───────────────────                                           
+      637 +                                                              
+      638 +CARD_W = 52.0                                                 
+      639 +CARD_H = 76.0                                                 
+      640 +CARD_GAP = 8.0                                                
+      641 +                                                              
+      642 +def _hand_x_start(n):                                         
+      643 +    total = n * CARD_W + (n - 1) * CARD_GAP                   
+      644 +    return (sdk.canvas_width - total) / 2                     
+      645 +                                                              
+      646 +def _confirm_btn_rect():                                      
+      647 +    w, h = sdk.canvas_width, sdk.canvas_height                
+      648 +    bw, bh = 160.0, 40.0                                      
+      649 +    return (w - bw) / 2, h - 70.0, bw, bh                     
+      650 +                                                              
+      651 +def _go_btn_rect():                                           
+      652 +    w, h = sdk.canvas_width, sdk.canvas_height                
+      653 +    return w - 120.0, h - 70.0, 100.0, 36.0                   
+      654 +                                                              
+      655 +def _hit_card(d, x, y, hand_key):                             
+      656 +    hand = list(d.get(hand_key, []))                          
+      657 +    if not hand:                                              
+      658 +        return None                                           
+      659 +    cy = sdk.canvas_height - 160.0                            
+      660 +    sx = _hand_x_start(len(hand))                             
+      661 +    for i in range(len(hand)):                                
+      662 +        cx = sx + i * (CARD_W + CARD_GAP)                     
+      663 +        if cx <= x <= cx + CARD_W and cy <= y <= cy + CARD_H: 
+      664 +            return i                                          
+      665 +    return None                                               
+      666 +                                                              
+      667 +# ── Drawing ─────────────────────────────────────────────────
+          +──────────────────                                            
+      668 +                                                              
+      669  def view():
+       32 -    count = state.get("count", 0)                             
+      670 +    d = load()                                                
+      671 +    screen = str(d.get("screen", "menu"))                     
+      672 +    phase = str(d.get("phase", "deal"))                       
+      673 +                                                              
+      674 +    if screen == "menu":                                      
+      675 +        footer = FooterKeys([("enter", "start")])             
+      676 +    elif phase == "discard":                                  
+      677 +        footer = FooterKeys([("1-6", "select card"), ("enter",
+          + "confirm"), ("q", "quit")])                                  
+      678 +    elif phase == "play":                                     
+      679 +        footer = FooterKeys([("1-4", "play"), ("g", "go"), ("q
+          +", "quit")])                                                  
+      680 +    elif phase == "show":                                     
+      681 +        footer = FooterKeys([("enter", "next"), ("q", "quit")]
+          +)                                                             
+      682 +    elif phase == "game_over":                                
+      683 +        footer = FooterKeys([("r", "new game"), ("q", "quit")]
+          +)                                                             
+      684 +    else:                                                     
+      685 +        footer = FooterKeys([("enter", "deal"), ("q", "quit")]
+          +)                                                             
+      686 +                                                              
+      687      return Column([
+      688          AppBar("Cribbage"),
+       35 -        Text(str(count), bold=True),                          
+       36 -        FooterKeys([                                          
+       37 -            ("+", "increment"),                               
+       38 -            ("-", "decrement"),                               
+       39 -            ("r", "reset"),                                   
+       40 -        ]),                                                   
+       41 -    ], grow=True)                                             
+      689 +        Canvas(_draw(d), width=sdk.canvas_width, height=100.0,
+          + grow=True),                                                  
+      690 +        footer,                                               
+      691 +    ], padding=0, gap=0, grow=True)                           
+      692 +                                                              
+      693 +def _draw(d):                                                 
+      694 +    if sdk.canvas_width <= 0 or sdk.canvas_height <= 0:       
+      695 +        return []                                             
+      696 +    if str(d.get("screen", "menu")) == "menu":                
+      697 +        return _draw_menu()                                   
+      698 +    return _draw_game(d)                                      
+      699 +                                                              
+      700 +def _draw_menu():                                             
+      701 +    w, h = sdk.canvas_width, sdk.canvas_height                
+      702 +    cmds = []                                                 
+      703 +    cmds.append(CanvasText(w/2, h/2 - 80, "CRIBBAGE", size=42.
+          +0, color=C_ACCENT, bold=True, align="center_center"))         
+      704 +    cmds.append(CanvasText(w/2, h/2 - 35, "vs CPU  ·  First to
+          + 121", size=14.0, color=C_MUTED, align="center_center"))      
+      705 +    bx = (w - 200) / 2                                        
+      706 +    by = h / 2 + 10                                           
+      707 +    cmds.append(CanvasRect(bx, by, 200, 50, C_ACCENT, radius=8
+          +.0))                                                          
+      708 +    cmds.append(CanvasText(w/2, by + 25, "Start Game", size=18
+          +.0, color=C_BG, bold=True, align="center_center"))            
+      709 +    return cmds                                               
+      710 +                                                              
+      711 +def _draw_card(cmds, x, y, card, selected=False, face_up=True,
+          + small=False):                                                
+      712 +    w = CARD_W * (0.7 if small else 1.0)                      
+      713 +    h = CARD_H * (0.7 if small else 1.0)                      
+      714 +    border = C_ACCENT if selected else C_BORDER               
+      715 +    bg = "#2a2a3a" if selected else C_SURFACE                 
+      716 +    cmds.append(CanvasRect(x - 1, y - 1, w + 2, h + 2, border,
+          + radius=6.0))                                                 
+      717 +    cmds.append(CanvasRect(x, y, w, h, bg, radius=5.0))       
+      718 +    if not face_up:                                           
+      719 +        cmds.append(CanvasRect(x + 3, y + 3, w - 6, h - 6, "#3
+          +13244", radius=3.0))                                          
+      720 +        return                                                
+      721 +    r, s = card                                               
+      722 +    col = card_color(card)                                    
+      723 +    rank = RANKS[r]                                           
+      724 +    suit = SUITS[s]                                           
+      725 +    fs = 10.0 if small else 13.0                              
+      726 +    cmds.append(CanvasText(x + 4, y + 5, rank, size=fs, color=
+          +col, bold=True))                                              
+      727 +    cmds.append(CanvasText(x + 4, y + 5 + fs + 2, suit, size=f
+          +s - 2, color=col))                                            
+      728 +    cmds.append(CanvasText(x + w / 2, y + h / 2, suit, size=fs
+          + * (1.5 if small else 1.8), color=col, align="center_center"))
+      729 +                                                              
+      730 +def _draw_game(d):                                            
+      731 +    cmds = []                                                 
+      732 +    w, h = sdk.canvas_width, sdk.canvas_height                
+      733 +    phase = str(d.get("phase", "deal"))                       
+      734 +    dealer = int(d.get("dealer", 0))                          
+      735 +    player_score = int(d.get("player_score", 0))              
+      736 +    cpu_score = int(d.get("cpu_score", 0))                    
+      737 +    message = str(d.get("message", ""))                       
+      738 +    starter = d.get("starter")                                
+      739 +                                                              
+      740 +    _draw_scores(cmds, w, h, player_score, cpu_score, dealer) 
+      741 +                                                              
+      742 +    cmds.append(CanvasText(w / 2, 52.0, message, size=13.0, co
+          +lor=C_YELLOW, align="center_center"))                         
+      743 +                                                              
+      744 +    breakdown = list(d.get("score_breakdown", []))            
+      745 +    if breakdown and phase == "show":                         
+      746 +        cmds.append(CanvasText(w / 2, 68.0, "  ·  ".join(break
+          +down), size=10.0, color=C_MUTED, align="center_center"))      
+      747 +                                                              
+      748 +    # Starter                                                 
+      749 +    if starter:                                               
+      750 +        sx = w / 2 - CARD_W / 2                               
+      751 +        sy = h / 2 - CARD_H / 2 - 10                          
+      752 +        cmds.append(CanvasText(w / 2, sy - 14, "Starter", size
+          +=10.0, color=C_MUTED, align="center_center"))                 
+      753 +        _draw_card(cmds, sx, sy, starter)                     
+      754 +                                                              
+      755 +    # CPU area                                                
+      756 +    if phase in ("discard", "show"):                          
+      757 +        cpu_hand = list(d.get("cpu_hand", []))                
+      758 +        show_phase = str(d.get("show_phase", "player"))       
+      759 +        face_up_cpu = phase == "show" and show_phase in ("cpu"
+          +, "crib")                                                     
+      760 +        cy = 90.0                                             
+      761 +        sx = _hand_x_start(len(cpu_hand))                     
+      762 +        cmds.append(CanvasText(w / 2, cy - 14, f"CPU Hand ({le
+          +n(cpu_hand)})", size=10.0, color=C_MUTED, align="center_center
+          +"))                                                           
+      763 +        for i, card in enumerate(cpu_hand):                   
+      764 +            cx = sx + i * (CARD_W + CARD_GAP)                 
+      765 +            _draw_card(cmds, cx, cy, card, face_up=face_up_cpu
+          +)                                                             
+      766 +                                                              
+      767 +    elif phase == "play":                                     
+      768 +        cpu_play = list(d.get("cpu_play_hand", []))           
+      769 +        cy = 90.0                                             
+      770 +        n = max(len(cpu_play), 1)                             
+      771 +        sx = _hand_x_start(n)                                 
+      772 +        cmds.append(CanvasText(w / 2, cy - 14, f"CPU ({len(cpu
+          +_play)} cards)", size=10.0, color=C_MUTED, align="center_cente
+          +r"))                                                          
+      773 +        for i in range(len(cpu_play)):                        
+      774 +            cx = sx + i * (CARD_W + CARD_GAP)                 
+      775 +            _draw_card(cmds, cx, cy, None, face_up=False)     
+      776 +                                                              
+      777 +        # Play pile                                           
+      778 +        pile = list(d.get("play_pile", []))                   
+      779 +        running = int(d.get("running_count", 0))              
+      780 +        if pile:                                              
+      781 +            n_show = min(len(pile), 7)                        
+      782 +            pw = CARD_W * 0.7 + 4                             
+      783 +            pile_x = w / 2 - (n_show * pw) / 2                
+      784 +            pile_y = h / 2 - CARD_H * 0.4                     
+      785 +            cmds.append(CanvasText(w / 2, pile_y - 14, f"Playe
+          +d — count: {running}", size=10.0, color=C_MUTED, align="center
+          +_center"))                                                    
+      786 +            for i, card in enumerate(pile[-n_show:]):         
+      787 +                _draw_card(cmds, pile_x + i * pw, pile_y, card
+          +, small=True)                                                 
+      788 +                                                              
+      789 +        # Go button                                           
+      790 +        cur = int(d.get("current_player", 0))                 
+      791 +        bx, by, bw, bh = _go_btn_rect()                       
+      792 +        running = int(d.get("running_count", 0))              
+      793 +        can_play = any(running + card_value(c[0]) <= 31 for c 
+          +in list(d.get("player_play_hand", [])))                       
+      794 +        go_col = C_RED if cur == 0 and not can_play else "#313
+          +244"                                                          
+      795 +        cmds.append(CanvasRect(bx, by, bw, bh, go_col, radius=
+          +6.0))                                                         
+      796 +        cmds.append(CanvasText(bx + bw / 2, by + bh / 2, "Go (
+          +G)", size=12.0, color=C_TEXT, align="center_center"))         
+      797 +                                                              
+      798 +        if cur == 1:                                          
+      799 +            cmds.append(CanvasText(w / 2, h - 110.0, "CPU thin
+          +king...", size=11.0, color=C_MUTED, align="center_center"))   
+      800 +                                                              
+      801 +    # Player hand area                                        
+      802 +    if phase == "discard":                                    
+      803 +        hand = list(d.get("player_hand", []))                 
+      804 +        selected = list(d.get("selected", []))                
+      805 +        cy = h - 160.0                                        
+      806 +        sx = _hand_x_start(len(hand))                         
+      807 +        cmds.append(CanvasText(w / 2, cy - 14, "Your Hand — pi
+          +ck 2 to discard", size=10.0, color=C_TEXT, align="center_cente
+          +r"))                                                          
+      808 +        for i, card in enumerate(hand):                       
+      809 +            cx = sx + i * (CARD_W + CARD_GAP)                 
+      810 +            sel = i in selected                               
+      811 +            oy2 = -12.0 if sel else 0.0                       
+      812 +            _draw_card(cmds, cx, cy + oy2, card, selected=sel)
+      813 +            cmds.append(CanvasText(cx + CARD_W / 2, cy + CARD_
+          +H + 6, str(i + 1), size=9.0, color=C_MUTED, align="center_cent
+          +er"))                                                         
+      814 +                                                              
+      815 +        bx, by, bw, bh = _confirm_btn_rect()                  
+      816 +        ready = len(selected) == 2                            
+      817 +        btn_col = C_GREEN if ready else C_BORDER              
+      818 +        cmds.append(CanvasRect(bx, by, bw, bh, btn_col, radius
+          +=6.0))                                                        
+      819 +        cmds.append(CanvasText(bx + bw / 2, by + bh / 2, "Conf
+          +irm Discard", size=13.0,                                      
+      820 +                               color=C_BG if ready else C_MUTE
+          +D, bold=ready, align="center_center"))                        
+      821 +                                                              
+      822 +    elif phase == "play":                                     
+      823 +        hand = list(d.get("player_play_hand", []))            
+      824 +        running = int(d.get("running_count", 0))              
+      825 +        cur = int(d.get("current_player", 0))                 
+      826 +        cy = h - 160.0                                        
+      827 +        sx = _hand_x_start(max(len(hand), 1))                 
+      828 +        cmds.append(CanvasText(w / 2, cy - 14, "Your Play Hand
+          +", size=10.0, color=C_TEXT, align="center_center"))           
+      829 +        for i, card in enumerate(hand):                       
+      830 +            cx = sx + i * (CARD_W + CARD_GAP)                 
+      831 +            can = running + card_value(card[0]) <= 31         
+      832 +            _draw_card(cmds, cx, cy, card, selected=(cur == 0 
+          +and can))                                                     
+      833 +            cmds.append(CanvasText(cx + CARD_W / 2, cy + CARD_
+          +H + 6, str(i + 1), size=9.0,                                  
+      834 +                                   color=C_TEXT if can else C_
+          +MUTED, align="center_center"))                                
+      835 +                                                              
+      836 +    elif phase == "show":                                     
+      837 +        show_phase = str(d.get("show_phase", "player"))       
+      838 +        if show_phase == "player":                            
+      839 +            hand = list(d.get("player_hand", []))             
+      840 +            label = "Your Hand"                               
+      841 +        elif show_phase == "cpu":                             
+      842 +            hand = list(d.get("cpu_hand", []))                
+      843 +            label = "CPU's Hand"                              
+      844 +        else:                                                 
+      845 +            hand = list(d.get("crib", []))                    
+      846 +            label = f"{'Your' if dealer == 0 else 'CPU'} Crib"
+      847 +        cy = h - 160.0                                        
+      848 +        sx = _hand_x_start(len(hand))                         
+      849 +        cmds.append(CanvasText(w / 2, cy - 14, label, size=10.
+          +0, color=C_YELLOW, align="center_center"))                    
+      850 +        for i, card in enumerate(hand):                       
+      851 +            cx = sx + i * (CARD_W + CARD_GAP)                 
+      852 +            _draw_card(cmds, cx, cy, card)                    
+      853 +                                                              
+      854 +        bx, by, bw, bh = _confirm_btn_rect()                  
+      855 +        lbl = "Score Crib" if show_phase == "cpu" else ("New H
+          +and" if show_phase == "crib" else "Next →")                   
+      856 +        cmds.append(CanvasRect(bx, by, bw, bh, C_ACCENT, radiu
+          +s=6.0))                                                       
+      857 +        cmds.append(CanvasText(bx + bw / 2, by + bh / 2, lbl, 
+          +size=13.0, color=C_BG, bold=True, align="center_center"))     
+      858 +                                                              
+      859 +    elif phase == "deal":                                     
+      860 +        dealer_lbl = "You are" if dealer == 0 else "CPU is"   
+      861 +        cmds.append(CanvasText(w / 2, h / 2 + 60, f"{dealer_lb
+          +l} the dealer", size=14.0, color=C_MUTED, align="center_center
+          +"))                                                           
+      862 +        bx, by, bw, bh = _confirm_btn_rect()                  
+      863 +        cmds.append(CanvasRect(bx, by, bw, bh, C_ACCENT, radiu
+          +s=6.0))                                                       
+      864 +        cmds.append(CanvasText(bx + bw / 2, by + bh / 2, "Deal
+          + Cards", size=14.0, color=C_BG, bold=True, align="center_cente
+          +r"))                                                          
+      865 +                                                              
+      866 +    elif phase == "game_over":                                
+      867 +        msg = str(d.get("message", "Game Over"))              
+      868 +        cmds.append(CanvasRect(w/2 - 160, h/2 - 60, 320, 120, 
+          +"#000000cc", radius=12.0))                                    
+      869 +        cmds.append(CanvasText(w/2, h/2 - 20, msg, size=28.0, 
+          +color=C_GREEN, bold=True, align="center_center"))             
+      870 +        cmds.append(CanvasText(w/2, h/2 + 14, f"You: {player_s
+          +core}  CPU: {cpu_score}", size=14.0, color=C_TEXT, align="cent
+          +er_center"))                                                  
+      871 +        bx, by, bw, bh = _confirm_btn_rect()                  
+      872 +        cmds.append(CanvasRect(bx, by, bw, bh, C_ACCENT, radiu
+          +s=6.0))                                                       
+      873 +        cmds.append(CanvasText(bx + bw / 2, by + bh / 2, "New 
+          +Game", size=14.0, color=C_BG, bold=True, align="center_center"
+          +))                                                            
+      874 +                                                              
+      875 +    return cmds                                               
+      876 +                                                              
+      877 +def _draw_scores(cmds, w, h, player_score, cpu_score, dealer):
+      878 +    pad = 14.0                                                
+      879 +    cmds.append(CanvasRect(pad - 4, 6, 130, 38, C_SURFACE, rad
+          +ius=6.0))                                                     
+      880 +    cmds.append(CanvasText(pad, 14, "YOU" + (" · DEALER" if de
+          +aler == 0 else ""), size=9.0, color=C_MUTED))                 
+      881 +    cmds.append(CanvasText(pad, 27, str(player_score), size=18
+          +.0, color=C_BLUE, bold=True))                                 
+      882 +                                                              
+      883 +    rx = w - 144.0                                            
+      884 +    cmds.append(CanvasRect(rx - 4, 6, 130, 38, C_SURFACE, radi
+          +us=6.0))                                                      
+      885 +    cmds.append(CanvasText(rx, 14, "CPU" + (" · DEALER" if dea
+          +ler == 1 else ""), size=9.0, color=C_MUTED))                  
+      886 +    cmds.append(CanvasText(rx, 27, str(cpu_score), size=18.0, 
+          +color=C_RED, bold=True))                                      
+      887 +                                                              
+      888 +    bar_w = w - 300.0                                         
+      889 +    bar_x = 150.0                                             
+      890 +    cmds.append(CanvasRect(bar_x, 14, bar_w, 8, C_BORDER, radi
+          +us=4.0))                                                      
+      891 +    p_fill = min(player_score / WIN_SCORE, 1.0) * bar_w       
+      892 +    c_fill = min(cpu_score / WIN_SCORE, 1.0) * bar_w          
+      893 +    if p_fill > 0:                                            
+      894 +        cmds.append(CanvasRect(bar_x, 14, p_fill, 8, C_BLUE, r
+          +adius=4.0))                                                   
+      895 +    cmds.append(CanvasRect(bar_x, 26, bar_w, 8, C_BORDER, radi
+          +us=4.0))                                                      
+      896 +    if c_fill > 0:                                            
+      897 +        cmds.append(CanvasRect(bar_x, 26, c_fill, 8, C_RED, ra
+          +dius=4.0))                                                    
+
+⏺ Bash(plexi app check /Users/ashleyyoung/game/.plexi/apps/cribbage 2>&1)
+  ⎿  ✓ manifest — cribbage (Cribbage)
+     ✓ SDK — module-level init/update/view
+     ✓ render 320x240 — 1 command(s)
+     … +4 lines (ctrl+o to expand)
+
+⏺ Clean. Let me open it:
+
+⏺ Bash(plexi app open cribbage 2>&1)
+  ⎿  148
+
+⏺ Cribbage is up. Here's what's implemented:
+
+  - Full game flow: deal → discard 2 to crib → cut starter → pegging → show
+  hands → crib scoring → repeat
+  - Scoring: fifteens, pairs, runs, flush, nobs, his heels, last card, go
+  - CPU AI: picks discard via hand-scoring heuristic, plays best pegging card
+  - Controls: click cards or press 1-6 to select, Enter to confirm, 1-4 to play
+  in pegging, G to say Go, Q to quit
+  - Score bars at the top tracking both players toward 121
+
+✻ Cogitated for 4m 35s
+
+❯ make dicard pile stack on top of eachother with count to the side. show hand  
+  score when counting after pegging play. hearts on cards were larger than      
+  spades and clubs. when counting score after pegging, show cpu's hand and      
+  discard hand.                                                                 
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ Now I have a clear picture of all four changes. Making them all at once:
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 1 line
+      206          "score_breakdown": [],
+      207          "show_phase": "player",
+      208          "last_score": 0,
+      209 +        "show_scores": {},  # {"player": N, "cpu": N, "crib": 
+          +N} as each is counted                                         
+      210      }
+      211  
+      212  def load():
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 1 line, removed 1 line
+      450          return cpu_play_turn(d2)
+      451  
+      452  def advance_to_show(d):
+      453 -    return {**d, "phase": "show", "show_phase": "player", "mes
+          -sage": "Pegging done! Count your hands."}                     
+      453 +    return {**d, "phase": "show", "show_phase": "player", "sho
+          +w_scores": {}, "message": "Pegging done! Count your hands."}  
+      454  
+      455  def do_show(d):
+      456      show_phase = str(d.get("show_phase", "player"))
+
+⏺ Now update do_show to store scores as each hand is counted:
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 7 lines, removed 3 lines
+      456      show_phase = str(d.get("show_phase", "player"))
+      457      starter = d.get("starter")
+      458      dealer = int(d.get("dealer", 0))
+      459 +    show_scores = dict(d.get("show_scores", {}))              
+      460  
+      461      if show_phase == "player":
+      462          hand = list(d.get("player_hand", []))
+      463          pts, breakdown = score_hand(hand, starter)
+      464          player_score = int(d.get("player_score", 0)) + pts
+      465 +        show_scores["player"] = pts                           
+      466          d2 = {**d, "player_score": player_score, "score_breakd
+           own": breakdown, "show_phase": "cpu",
+      465 -               "message": f"Your hand scores {pts}!", "last_sc
+          -ore": pts}                                                    
+      467 +               "message": f"Your hand scores {pts}!", "last_sc
+          +ore": pts, "show_scores": show_scores}                        
+      468          w = check_winner(d2)
+      469          return w if w else d2
+      470  
+     ...
+      472          hand = list(d.get("cpu_hand", []))
+      473          pts, breakdown = score_hand(hand, starter)
+      474          cpu_score = int(d.get("cpu_score", 0)) + pts
+      475 +        show_scores["cpu"] = pts                              
+      476          d2 = {**d, "cpu_score": cpu_score, "score_breakdown": 
+           breakdown, "show_phase": "crib",
+      474 -               "message": f"CPU hand scores {pts}.", "last_sco
+          -re": pts}                                                     
+      477 +               "message": f"CPU hand scores {pts}.", "last_sco
+          +re": pts, "show_scores": show_scores}                         
+      478          w = check_winner(d2)
+      479          return w if w else d2
+      480  
+      481      if show_phase == "crib":
+      482          crib = list(d.get("crib", []))
+      483          pts, breakdown = score_hand(crib, starter, is_crib=Tru
+           e)
+      484 +        show_scores["crib"] = pts                             
+      485          if dealer == 0:
+      486              player_score = int(d.get("player_score", 0)) + pts
+      487              msg = f"Your crib scores {pts}!"
+     ...
+      491              msg = f"CPU's crib scores {pts}."
+      492              d2 = {**d, "cpu_score": cpu_score}
+      493          d2 = {**d2, "score_breakdown": breakdown, "message": m
+           sg, "last_score": pts,
+      490 -              "phase": "deal", "dealer": 1 - dealer}          
+      494 +              "show_scores": show_scores, "phase": "deal", "de
+          +aler": 1 - dealer}                                            
+      495          w = check_winner(d2)
+      496          return w if w else d2
+      497  
+
+⏺ Now fix the drawing — suit size uniformity, stacked pile, and show phase
+  layout:
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 2 lines, removed 1 line
+      728      rank = RANKS[r]
+      729      suit = SUITS[s]
+      730      fs = 10.0 if small else 13.0
+      731 +    center_suit_size = 14.0 if small else 18.0  # fixed size s
+          +o all suits render same width                                 
+      732      cmds.append(CanvasText(x + 4, y + 5, rank, size=fs, color=
+           col, bold=True))
+      733      cmds.append(CanvasText(x + 4, y + 5 + fs + 2, suit, size=f
+           s - 2, color=col))
+      733 -    cmds.append(CanvasText(x + w / 2, y + h / 2, suit, size=fs
+          - * (1.5 if small else 1.8), color=col, align="center_center"))
+      734 +    cmds.append(CanvasText(x + w / 2, y + h / 2, suit, size=ce
+          +nter_suit_size, color=col, align="center_center"))            
+      735  
+      736  def _draw_game(d):
+      737      cmds = []
+⏺ Now fix the play pile to stack, and rework the show phase drawing:
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 14 lines, removed 8 lines
+      780              cx = sx + i * (CARD_W + CARD_GAP)
+      781              _draw_card(cmds, cx, cy, None, face_up=False)
+      782  
+      783 -        # Play pile                                           
+      783 +        # Play pile — stacked cards with count badge to the ri
+          +ght                                                           
+      784          pile = list(d.get("play_pile", []))
+      785          running = int(d.get("running_count", 0))
+      786          if pile:
+      787 -            n_show = min(len(pile), 7)                        
+      788 -            pw = CARD_W * 0.7 + 4                             
+      789 -            pile_x = w / 2 - (n_show * pw) / 2                
+      790 -            pile_y = h / 2 - CARD_H * 0.4                     
+      791 -            cmds.append(CanvasText(w / 2, pile_y - 14, f"Playe
+          -d — count: {running}", size=10.0, color=C_MUTED, align="center
+          -_center"))                                                    
+      792 -            for i, card in enumerate(pile[-n_show:]):         
+      793 -                _draw_card(cmds, pile_x + i * pw, pile_y, card
+          -, small=True)                                                 
+      787 +            STACK_OFFSET = 14.0                               
+      788 +            sw = CARD_W * 0.7                                 
+      789 +            sh = CARD_H * 0.7                                 
+      790 +            pile_x = w / 2 - sw / 2 - (len(pile) - 1) * STACK_
+          +OFFSET / 2                                                    
+      791 +            pile_y = h / 2 - sh / 2 - 10                      
+      792 +            cmds.append(CanvasText(w / 2, pile_y - 14, "Play p
+          +ile", size=10.0, color=C_MUTED, align="center_center"))       
+      793 +            for i, card in enumerate(pile):                   
+      794 +                _draw_card(cmds, pile_x + i * STACK_OFFSET, pi
+          +le_y, card, small=True)                                       
+      795 +            # Count badge to the right of stack               
+      796 +            badge_x = pile_x + (len(pile) - 1) * STACK_OFFSET 
+          ++ sw + 10                                                     
+      797 +            badge_y = pile_y + sh / 2                         
+      798 +            cmds.append(CanvasRect(badge_x - 2, badge_y - 14, 
+          +38, 28, C_SURFACE, radius=6.0))                               
+      799 +            cmds.append(CanvasText(badge_x + 17, badge_y, str(
+          +running), size=16.0, color=C_YELLOW, bold=True, align="center_
+          +center"))                                                     
+      800  
+      801          # Go button
+      802          cur = int(d.get("current_player", 0))
+
+⏺ Now rework the show phase drawing to show all hands simultaneously:
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 52 lines, removed 10 lines
+      847  
+      848      elif phase == "show":
+      849          show_phase = str(d.get("show_phase", "player"))
+      850 +        show_scores = dict(d.get("show_scores", {}))          
+      851 +        dealer = int(d.get("dealer", 0))                      
+      852 +                                                              
+      853 +        # Top row: CPU hand (small, always face up) + Crib (sm
+          +all, face up when it's crib turn)                             
+      854 +        SMALL_W = CARD_W * 0.7                                
+      855 +        SMALL_H = CARD_H * 0.7                                
+      856 +        SMALL_GAP = 5.0                                       
+      857 +        top_y = 90.0                                          
+      858 +                                                              
+      859 +        # CPU hand — left of center                           
+      860 +        cpu_hand = list(d.get("cpu_hand", []))                
+      861 +        cpu_total_w = len(cpu_hand) * SMALL_W + (len(cpu_hand)
+          + - 1) * SMALL_GAP                                             
+      862 +        cpu_sx = w / 2 - cpu_total_w - 20                     
+      863 +        cpu_active = show_phase == "cpu"                      
+      864 +        cpu_label_col = C_YELLOW if cpu_active else C_MUTED   
+      865 +        cpu_pts = show_scores.get("cpu")                      
+      866 +        cpu_label = f"CPU Hand{f'  +{cpu_pts}' if cpu_pts is n
+          +ot None else ''}"                                             
+      867 +        cmds.append(CanvasText(cpu_sx + cpu_total_w / 2, top_y
+          + - 14, cpu_label, size=10.0, color=cpu_label_col, align="cente
+          +r_center"))                                                   
+      868 +        for i, card in enumerate(cpu_hand):                   
+      869 +            cx = cpu_sx + i * (SMALL_W + SMALL_GAP)           
+      870 +            border_col = C_YELLOW if cpu_active else None     
+      871 +            _draw_card(cmds, cx, top_y, card, face_up=True, sm
+          +all=True, selected=cpu_active)                                
+      872 +                                                              
+      873 +        # Crib — right of center                              
+      874 +        crib = list(d.get("crib", []))                        
+      875 +        crib_total_w = len(crib) * SMALL_W + (len(crib) - 1) *
+          + SMALL_GAP                                                    
+      876 +        crib_sx = w / 2 + 20                                  
+      877 +        crib_active = show_phase == "crib"                    
+      878 +        crib_face_up = show_phase == "crib"                   
+      879 +        crib_pts = show_scores.get("crib")                    
+      880 +        crib_owner = "Your" if dealer == 0 else "CPU"         
+      881 +        crib_label = f"{crib_owner} Crib{f'  +{crib_pts}' if c
+          +rib_pts is not None else ''}"                                 
+      882 +        crib_label_col = C_YELLOW if crib_active else C_MUTED 
+      883 +        cmds.append(CanvasText(crib_sx + crib_total_w / 2, top
+          +_y - 14, crib_label, size=10.0, color=crib_label_col, align="c
+          +enter_center"))                                               
+      884 +        for i, card in enumerate(crib):                       
+      885 +            cx = crib_sx + i * (SMALL_W + SMALL_GAP)          
+      886 +            _draw_card(cmds, cx, top_y, card, face_up=crib_fac
+          +e_up, small=True, selected=crib_active)                       
+      887 +                                                              
+      888 +        # Active hand at bottom (full size)                   
+      889          if show_phase == "player":
+      851 -            hand = list(d.get("player_hand", []))             
+      852 -            label = "Your Hand"                               
+      890 +            active_hand = list(d.get("player_hand", []))      
+      891 +            active_label = "Your Hand"                        
+      892          elif show_phase == "cpu":
+      854 -            hand = list(d.get("cpu_hand", []))                
+      855 -            label = "CPU's Hand"                              
+      893 +            active_hand = list(d.get("cpu_hand", []))         
+      894 +            active_label = "CPU's Hand — being counted"       
+      895          else:
+      857 -            hand = list(d.get("crib", []))                    
+      858 -            label = f"{'Your' if dealer == 0 else 'CPU'} Crib"
+      896 +            active_hand = list(d.get("crib", []))             
+      897 +            active_label = f"{crib_owner} Crib — being counted
+          +"                                                             
+      898 +                                                              
+      899          cy = h - 160.0
+      860 -        sx = _hand_x_start(len(hand))                         
+      861 -        cmds.append(CanvasText(w / 2, cy - 14, label, size=10.
+          -0, color=C_YELLOW, align="center_center"))                    
+      862 -        for i, card in enumerate(hand):                       
+      900 +        sx = _hand_x_start(len(active_hand))                  
+      901 +        active_pts = show_scores.get("player") if show_phase =
+          += "player" else None                                          
+      902 +        active_lbl_full = f"{active_label}{f'  → {active_pts} 
+          +pts' if active_pts is not None else ''}"                      
+      903 +        cmds.append(CanvasText(w / 2, cy - 14, active_lbl_full
+          +, size=10.0, color=C_YELLOW, align="center_center"))          
+      904 +        for i, card in enumerate(active_hand):                
+      905              cx = sx + i * (CARD_W + CARD_GAP)
+      906              _draw_card(cmds, cx, cy, card)
+      907  
+      908          bx, by, bw, bh = _confirm_btn_rect()
+      867 -        lbl = "Score Crib" if show_phase == "cpu" else ("New H
+          -and" if show_phase == "crib" else "Next →")                   
+      909 +        lbl = "Score Crib" if show_phase == "cpu" else ("New H
+          +and" if show_phase == "crib" else "Count Hand →")             
+      910          cmds.append(CanvasRect(bx, by, bw, bh, C_ACCENT, radiu
+           s=6.0))
+      911          cmds.append(CanvasText(bx + bw / 2, by + bh / 2, lbl, 
+           size=13.0, color=C_BG, bold=True, align="center_center"))
+      912  
+
+⏺ Also remove the old if phase in ("discard", "show"): CPU hand block since show
+  now draws its own CPU hand:
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 3 lines, removed 5 lines
+      758          cmds.append(CanvasText(w / 2, sy - 14, "Starter", size
+           =10.0, color=C_MUTED, align="center_center"))
+      759          _draw_card(cmds, sx, sy, starter)
+      760  
+      761 -    # CPU area                                                
+      762 -    if phase in ("discard", "show"):                          
+      761 +    # CPU area (discard phase only — show phase draws its own 
+          +layout)                                                       
+      762 +    if phase == "discard":                                    
+      763          cpu_hand = list(d.get("cpu_hand", []))
+      764 -        show_phase = str(d.get("show_phase", "player"))       
+      765 -        face_up_cpu = phase == "show" and show_phase in ("cpu"
+          -, "crib")                                                     
+      764          cy = 90.0
+      765          sx = _hand_x_start(len(cpu_hand))
+      766          cmds.append(CanvasText(w / 2, cy - 14, f"CPU Hand ({le
+           n(cpu_hand)})", size=10.0, color=C_MUTED, align="center_center
+           "))
+      767          for i, card in enumerate(cpu_hand):
+      768              cx = sx + i * (CARD_W + CARD_GAP)
+      771 -            _draw_card(cmds, cx, cy, card, face_up=face_up_cpu
+          -)                                                             
+      769 +            _draw_card(cmds, cx, cy, card, face_up=False)     
+      770  
+      771      elif phase == "play":
+      772          cpu_play = list(d.get("cpu_play_hand", []))
+
+⏺ Bash(plexi app check /Users/ashleyyoung/game/.plexi/apps/cribbage 2>&1)
+  ⎿  ✓ manifest — cribbage (Cribbage)
+     ✓ SDK — module-level init/update/view
+     ✓ render 320x240 — 1 command(s)
+     … +4 lines (ctrl+o to expand)
+
+⏺ All four fixes applied and passing:
+
+  1. Stacked pile — cards offset by 14px each with a count badge (yellow number)
+  to the right of the stack instead of spread out
+  2. Show hand scores — as each hand is counted the score appears next to its
+  label (+N); the active hand shows its score too once counted
+  3. Card suit size — center suit glyph is now a fixed 18pt (not scaled from
+  rank size), so ♥ and ♠ render the same visual weight
+  4. Show phase layout — CPU hand and crib both appear as small cards at the top
+  during counting; the hand being actively counted is shown full-size at the
+  bottom
+
+✻ Cogitated for 2m 11s
+
+❯ stack my cards on my pegging cards, cpu stacks pegging cards on their own.    
+  not one big pile in the middle so you can still see one card before           
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ Now I'll add separate piles to state and update all the play logic to track
+  them:
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Error editing file
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 2 lines
+      207          "show_phase": "player",
+      208          "last_score": 0,
+      209          "show_scores": {},  # {"player": N, "cpu": N, "crib": 
+           N} as each is counted
+      210 +        "player_pile": [],                                    
+      211 +        "cpu_pile": [],                                       
+      212      }
+      213  
+      214  def load():
+
+⏺ Now find the deal function reset and add the new piles there too:
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 2 lines
+      234          "selected": [],
+      235          "play_sequence": [],
+      236          "play_pile": [],
+      237 +        "player_pile": [],                                    
+      238 +        "cpu_pile": [],                                       
+      239          "player_play_hand": [],
+      240          "cpu_play_hand": [],
+      241          "running_count": 0,
+
+⏺ Now find do_discard where it resets play_pile and add the new piles:
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 2 lines
+      300          "cpu_score": cpu_score,
+      301          "play_sequence": [],
+      302          "play_pile": [],
+      303 +        "player_pile": [],                                    
+      304 +        "cpu_pile": [],                                       
+      305      }
+      306      w = check_winner(d2)
+      307      if w:
+
+⏺ Now update play_card to push to player_pile:
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 2 lines
+      330      player_play_hand.pop(card_idx)
+      331      sequence = list(d.get("play_sequence", [])) + [card]
+      332      pile = list(d.get("play_pile", [])) + [card]
+      333 +    player_pile = list(d.get("player_pile", [])) + [card]     
+      334      running_count += v
+      335  
+      336      pts = score_play_sequence(sequence)
+     ...
+      344          "player_play_hand": player_play_hand,
+      345          "play_sequence": sequence,
+      346          "play_pile": pile,
+      347 +        "player_pile": player_pile,                           
+      348          "running_count": running_count,
+      349          "player_score": player_score,
+      350          "current_player": 1,
+
+⏺ Now update cpu_play_turn to push to cpu_pile:
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 2 lines
+      404              cpu_play_hand.pop(idx)
+      405              sequence = list(d.get("play_sequence", [])) + [car
+           d]
+      406              pile = list(d.get("play_pile", [])) + [card]
+      407 +            cpu_pile = list(d.get("cpu_pile", [])) + [card]   
+      408              running_count += v
+      409              pts = score_play_sequence(sequence)
+      410              cpu_score = int(d.get("cpu_score", 0)) + pts
+     ...
+      416                  "cpu_play_hand": cpu_play_hand,
+      417                  "play_sequence": sequence,
+      418                  "play_pile": pile,
+      419 +                "cpu_pile": cpu_pile,                         
+      420                  "running_count": running_count,
+      421                  "cpu_score": cpu_score,
+      422                  "current_player": 0,
+
+⏺ Now replace the play pile drawing section with two separate stacks:
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 29 lines, removed 16 lines
+      788              cx = sx + i * (CARD_W + CARD_GAP)
+      789              _draw_card(cmds, cx, cy, None, face_up=False)
+      790  
+      791 -        # Play pile — stacked cards with count badge to the ri
+          -ght                                                           
+      792 -        pile = list(d.get("play_pile", []))                   
+      791 +        # Two separate stacks — CPU left, player right, count 
+          +badge in center                                               
+      792          running = int(d.get("running_count", 0))
+      794 -        if pile:                                              
+      795 -            STACK_OFFSET = 14.0                               
+      796 -            sw = CARD_W * 0.7                                 
+      797 -            sh = CARD_H * 0.7                                 
+      798 -            pile_x = w / 2 - sw / 2 - (len(pile) - 1) * STACK_
+          -OFFSET / 2                                                    
+      799 -            pile_y = h / 2 - sh / 2 - 10                      
+      800 -            cmds.append(CanvasText(w / 2, pile_y - 14, "Play p
+          -ile", size=10.0, color=C_MUTED, align="center_center"))       
+      801 -            for i, card in enumerate(pile):                   
+      802 -                _draw_card(cmds, pile_x + i * STACK_OFFSET, pi
+          -le_y, card, small=True)                                       
+      803 -            # Count badge to the right of stack               
+      804 -            badge_x = pile_x + (len(pile) - 1) * STACK_OFFSET 
+          -+ sw + 10                                                     
+      805 -            badge_y = pile_y + sh / 2                         
+      806 -            cmds.append(CanvasRect(badge_x - 2, badge_y - 14, 
+          -38, 28, C_SURFACE, radius=6.0))                               
+      807 -            cmds.append(CanvasText(badge_x + 17, badge_y, str(
+          -running), size=16.0, color=C_YELLOW, bold=True, align="center_
+          -center"))                                                     
+      793 +        STACK_OFFSET = 12.0                                   
+      794 +        sw = CARD_W * 0.7                                     
+      795 +        sh = CARD_H * 0.7                                     
+      796 +        mid_y = h / 2 - sh / 2 - 10                           
+      797  
+      798 +        cpu_pile_cards = list(d.get("cpu_pile", []))          
+      799 +        player_pile_cards = list(d.get("player_pile", []))    
+      800 +                                                              
+      801 +        # CPU stack — left of center                          
+      802 +        if cpu_pile_cards:                                    
+      803 +            n = len(cpu_pile_cards)                           
+      804 +            cpu_stack_x = w / 2 - sw - 50 - (n - 1) * STACK_OF
+          +FSET                                                          
+      805 +            cmds.append(CanvasText(cpu_stack_x + (sw + (n-1)*S
+          +TACK_OFFSET)/2, mid_y - 14, "CPU played", size=9.0, color=C_MU
+          +TED, align="center_center"))                                  
+      806 +            for i, card in enumerate(cpu_pile_cards):         
+      807 +                _draw_card(cmds, cpu_stack_x + i * STACK_OFFSE
+          +T, mid_y, card, small=True)                                   
+      808 +                                                              
+      809 +        # Player stack — right of center                      
+      810 +        if player_pile_cards:                                 
+      811 +            n = len(player_pile_cards)                        
+      812 +            player_stack_x = w / 2 + 50                       
+      813 +            cmds.append(CanvasText(player_stack_x + (sw + (n-1
+          +)*STACK_OFFSET)/2, mid_y - 14, "You played", size=9.0, color=C
+          +_MUTED, align="center_center"))                               
+      814 +            for i, card in enumerate(player_pile_cards):      
+      815 +                _draw_card(cmds, player_stack_x + i * STACK_OF
+          +FSET, mid_y, card, small=True)                                
+      816 +                                                              
+      817 +        # Count badge in center                               
+      818 +        if cpu_pile_cards or player_pile_cards:               
+      819 +            cmds.append(CanvasRect(w/2 - 20, mid_y + sh/2 - 14
+          +, 40, 28, C_SURFACE, radius=6.0))                             
+      820 +            cmds.append(CanvasText(w/2, mid_y + sh/2, str(runn
+          +ing), size=16.0, color=C_YELLOW, bold=True, align="center_cent
+          +er"))                                                         
+      821 +                                                              
+      822          # Go button
+      823          cur = int(d.get("current_player", 0))
+      824          bx, by, bw, bh = _go_btn_rect()
+⏺ Bash(plexi app check /Users/ashleyyoung/game/.plexi/apps/cribbage 2>&1)
+  ⎿  ✓ manifest — cribbage (Cribbage)
+     ✓ SDK — module-level init/update/view
+     ✓ render 320x240 — 1 command(s)
+     … +4 lines (ctrl+o to expand)
+
+⏺ Done. CPU's played cards stack on the left, yours stack on the right, with the
+  running count badge between them. Each stack shows all cards slightly offset
+  so you can see the one underneath, with the most recent on top.
+
+✻ Baked for 1m 15s
+
+❯ note whose crib it is each round                                              
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ Simple fix — add "CRIB" next to "DEALER" in the score panel:
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 4 lines, removed 2 lines
+      952  def _draw_scores(cmds, w, h, player_score, cpu_score, dealer):
+      953      pad = 14.0
+      954      cmds.append(CanvasRect(pad - 4, 6, 130, 38, C_SURFACE, rad
+           ius=6.0))
+      955 -    cmds.append(CanvasText(pad, 14, "YOU" + (" · DEALER" if de
+          -aler == 0 else ""), size=9.0, color=C_MUTED))                 
+      955 +    you_tag = " · DEALER · CRIB" if dealer == 0 else ""       
+      956 +    cmds.append(CanvasText(pad, 14, "YOU" + you_tag, size=9.0,
+          + color=C_YELLOW if dealer == 0 else C_MUTED))                 
+      957      cmds.append(CanvasText(pad, 27, str(player_score), size=18
+           .0, color=C_BLUE, bold=True))
+      958  
+      959      rx = w - 144.0
+      960      cmds.append(CanvasRect(rx - 4, 6, 130, 38, C_SURFACE, radi
+           us=6.0))
+      960 -    cmds.append(CanvasText(rx, 14, "CPU" + (" · DEALER" if dea
+          -ler == 1 else ""), size=9.0, color=C_MUTED))                  
+      961 +    cpu_tag = " · DEALER · CRIB" if dealer == 1 else ""       
+      962 +    cmds.append(CanvasText(rx, 14, "CPU" + cpu_tag, size=9.0, 
+          +color=C_YELLOW if dealer == 1 else C_MUTED))                  
+      963      cmds.append(CanvasText(rx, 27, str(cpu_score), size=18.0, 
+           color=C_RED, bold=True))
+      964  
+      965      bar_w = w - 300.0
+
+⏺ Bash(plexi app check /Users/ashleyyoung/game/.plexi/apps/cribbage 2>&1)
+  ⎿  ✓ manifest — cribbage (Cribbage)
+     ✓ SDK — module-level init/update/view
+     ✓ render 320x240 — 1 command(s)
+     … +4 lines (ctrl+o to expand)
+
+⏺ Done. The score panel now shows "DEALER · CRIB" in yellow next to whichever
+  player owns the crib this round, and switches each hand.
+
+✻ Cooked for 20s
+
+❯ take crib out of score pannel, make a grey card place area near the dealers   
+  hand where the discarded crib cards go                                        
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ Now I'll make all three changes at once:
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 2 lines, removed 2 lines
+      952  def _draw_scores(cmds, w, h, player_score, cpu_score, dealer):
+      953      pad = 14.0
+      954      cmds.append(CanvasRect(pad - 4, 6, 130, 38, C_SURFACE, rad
+           ius=6.0))
+      955 -    you_tag = " · DEALER · CRIB" if dealer == 0 else ""       
+      955 +    you_tag = " · DEALER" if dealer == 0 else ""              
+      956      cmds.append(CanvasText(pad, 14, "YOU" + you_tag, size=9.0,
+            color=C_YELLOW if dealer == 0 else C_MUTED))
+      957      cmds.append(CanvasText(pad, 27, str(player_score), size=18
+           .0, color=C_BLUE, bold=True))
+      958  
+      959      rx = w - 144.0
+      960      cmds.append(CanvasRect(rx - 4, 6, 130, 38, C_SURFACE, radi
+           us=6.0))
+      961 -    cpu_tag = " · DEALER · CRIB" if dealer == 1 else ""       
+      961 +    cpu_tag = " · DEALER" if dealer == 1 else ""              
+      962      cmds.append(CanvasText(rx, 14, "CPU" + cpu_tag, size=9.0, 
+           color=C_YELLOW if dealer == 1 else C_MUTED))
+      963      cmds.append(CanvasText(rx, 27, str(cpu_score), size=18.0, 
+           color=C_RED, bold=True))
+      964  
+
+⏺ Now add the crib area drawing function before _draw_scores:
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 19 lines
+      949  
+      950      return cmds
+      951  
+      952 +def _draw_crib_area(cmds, w, h, dealer, crib):                
+      953 +    # Position to the right of the dealer's hand area         
+      954 +    SLOT_OFF = 5.0                                            
+      955 +    cx = w - CARD_W - 18.0                                    
+      956 +    cy = (h - 160.0) if dealer == 0 else 90.0                 
+      957 +    owner = "Your crib" if dealer == 0 else "CPU crib"        
+      958 +    cmds.append(CanvasText(cx + CARD_W / 2, cy - 14, owner, si
+          +ze=9.0, color=C_MUTED, align="center_center"))                
+      959 +    # 4 placeholder slots, slightly stacked                   
+      960 +    for i in range(4):                                        
+      961 +        ox = cx - i * SLOT_OFF                                
+      962 +        oy = cy + i * SLOT_OFF                                
+      963 +        cmds.append(CanvasRect(ox - 1, oy - 1, CARD_W + 2, CAR
+          +D_H + 2, C_BORDER, radius=6.0))                               
+      964 +        cmds.append(CanvasRect(ox, oy, CARD_W, CARD_H, "#25253
+          +5", radius=5.0))                                              
+      965 +    # Fill slots with face-down cards as crib fills           
+      966 +    for i, card in enumerate(crib[:4]):                       
+      967 +        ox = cx - i * SLOT_OFF                                
+      968 +        oy = cy + i * SLOT_OFF                                
+      969 +        _draw_card(cmds, ox, oy, card, face_up=False)         
+      970 +                                                              
+      971  def _draw_scores(cmds, w, h, player_score, cpu_score, dealer):
+      972      pad = 14.0
+      973      cmds.append(CanvasRect(pad - 4, 6, 130, 38, C_SURFACE, rad
+           ius=6.0))
+
+⏺ Now call it from _draw_game for the discard and play phases. Find where the
+  game phase drawing starts:
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 3 lines
+      755  
+      756      _draw_scores(cmds, w, h, player_score, cpu_score, dealer)
+      757  
+      758 +    if phase in ("discard", "play"):                          
+      759 +        _draw_crib_area(cmds, w, h, dealer, list(d.get("crib",
+          + [])))                                                        
+      760 +                                                              
+      761      cmds.append(CanvasText(w / 2, 52.0, message, size=13.0, co
+           lor=C_YELLOW, align="center_center"))
+      762  
+      763      breakdown = list(d.get("score_breakdown", []))
+
+⏺ Bash(plexi app check /Users/ashleyyoung/game/.plexi/apps/cribbage 2>&1)
+  ⎿  ✓ manifest — cribbage (Cribbage)
+     ✓ SDK — module-level init/update/view
+     ✓ render 320x240 — 1 command(s)
+     … +4 lines (ctrl+o to expand)
+
+⏺ Done. The score panel now just shows "DEALER" in yellow. During discard and
+  play phases, a small crib area appears to the right of the dealer's hand — 4
+  grey card-shaped placeholders stacked with a slight offset, labelled "Your
+  crib" or "CPU crib". As cards are discarded they fill in face-down.
+
+✻ Cogitated for 1m 21s
+
+❯ why does it say hung in a yellow box in top corner?                           
+
+⏺ That's the Plexi status bar showing the word "hung" — it means the app is
+  taking too long to respond to an event. The CPU discard logic
+  (cpu_choose_crib) runs 8 trial simulations per card combination which blocks
+  the main thread long enough to trigger the hung warning.
+
+  Let me simplify it to a fast heuristic instead:
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 8 lines, removed 7 lines
+      149  # ── CPU logic ───────────────────────────────────────────────
+           ──────────────────
+      150  
+      151  def cpu_choose_crib(hand):
+      152 +    # Score each keep combination using a fixed set of represe
+          +ntative starters                                              
+      153 +    # rather than random sampling — fast and deterministic    
+      154 +    SAMPLE_STARTERS = [                                       
+      155 +        (0, 0), (1, 0), (2, 0), (3, 0), (4, 0),   # A-5       
+      156 +        (5, 0), (6, 0), (7, 0), (8, 0), (9, 0),    # 6-10     
+      157 +        (10, 0), (11, 0), (12, 0),                  # J Q K   
+      158 +    ]                                                         
+      159      best_score = -1
+      160      best_discard = (0, 1)
+      161      indices = list(range(len(hand)))
+      162      for i, j in itertools.combinations(indices, 2):
+      163          keep = [hand[k] for k in indices if k != i and k != j]
+      157 -        score = 0                                             
+      158 -        for _ in range(8):                                    
+      159 -            deck = new_deck()                                 
+      160 -            deck = [c for c in deck if c not in hand]         
+      161 -            fake_starter = deck[0]                            
+      162 -            s, _ = score_hand(keep, fake_starter)             
+      163 -            score += s                                        
+      164 +        score = sum(score_hand(keep, s)[0] for s in SAMPLE_STA
+          +RTERS if s not in hand)                                       
+      165          if score > best_score:
+      166              best_score = score
+      167              best_discard = (i, j)
+
+⏺ Bash(plexi app check /Users/ashleyyoung/game/.plexi/apps/cribbage 2>&1)
+  ⎿  ✓ manifest — cribbage (Cribbage)
+     ✓ SDK — module-level init/update/view
+     ✓ render 320x240 — 1 command(s)
+     … +4 lines (ctrl+o to expand)
+
+⏺ Fixed. Instead of 8 random shuffled decks per combination, it now scores
+  against 13 fixed representative starters (one of each rank) — runs in
+  microseconds instead of milliseconds, so no more hung warning.
+
+✻ Worked for 19s
+
+❯ what is the starter card in the discard pile? is that in cribbage rules?      
+⏺ No, that's a bug. The starter card (the cut card) shouldn't exist yet during
+  the discard phase — in real cribbage it's cut after both players have
+  discarded. I'm cutting it in do_discard but then showing it immediately during
+  the play phase when the starter display is always on.
+
+  The fix is to only show the starter card once we're past discard:
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 2 lines, removed 2 lines
+      765      if breakdown and phase == "show":
+      766          cmds.append(CanvasText(w / 2, 68.0, "  ·  ".join(break
+           down), size=10.0, color=C_MUTED, align="center_center"))
+      767  
+      768 -    # Starter                                                 
+      769 -    if starter:                                               
+      768 +    # Starter — only shown after discard phase                
+      769 +    if starter and phase != "discard":                        
+      770          sx = w / 2 - CARD_W / 2
+      771          sy = h / 2 - CARD_H / 2 - 10
+      772          cmds.append(CanvasText(w / 2, sy - 14, "Starter", size
+           =10.0, color=C_MUTED, align="center_center"))
+
+⏺ Done. The starter card now only appears once pegging begins, which is correct
+  per cribbage rules.
+
+✻ Crunched for 9s
+
+❯ ohhh thats when the deck is cut. It being in the middle of the discard pile   
+  is very confusing. put it off to the side. if the crib is on the right of     
+  dealers hand, put the starter card on the left side of the middle             
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 3 lines, removed 3 lines
+      765      if breakdown and phase == "show":
+      766          cmds.append(CanvasText(w / 2, 68.0, "  ·  ".join(break
+           down), size=10.0, color=C_MUTED, align="center_center"))
+      767  
+      768 -    # Starter — only shown after discard phase                
+      768 +    # Starter — left side, only shown after discard phase     
+      769      if starter and phase != "discard":
+      770 -        sx = w / 2 - CARD_W / 2                               
+      770 +        sx = 18.0                                             
+      771          sy = h / 2 - CARD_H / 2 - 10
+      772 -        cmds.append(CanvasText(w / 2, sy - 14, "Starter", size
+          -=10.0, color=C_MUTED, align="center_center"))                 
+      772 +        cmds.append(CanvasText(sx + CARD_W / 2, sy - 14, "Star
+          +ter", size=10.0, color=C_MUTED, align="center_center"))       
+      773          _draw_card(cmds, sx, sy, starter)
+      774  
+      775      # CPU area (discard phase only — show phase draws its own 
+           layout)
+
+⏺ Bash(plexi app check /Users/ashleyyoung/game/.plexi/apps/cribbage 2>&1)
+  ⎿  ✓ manifest — cribbage (Cribbage)
+     ✓ SDK — module-level init/update/view
+     ✓ render 320x240 — 1 command(s)
+     … +4 lines (ctrl+o to expand)
+
+⏺ Starter card is now pinned to the left edge, vertically centered — crib on the
+  right, starter on the left, play area in the middle.
+
+✻ Churned for 12s
+
+❯ '/var/folders/2y/yd0qmsrn58scpqplc8x6w6_m0000gn/T/TemporaryItems/NSIRD_screen 
+  captureui_1qpVJ1/Screenshot 2026-06-26 at 12.15.44 AM.png'                    
+                                                                                
+  Heart icon doesn't match the others. fill it in and make it the same size as  
+  the others                                                                    
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ The ♥ glyph renders as an outline in this font while the others are solid.
+  Switching to the heavy heart character "❤" which is always filled:
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 1 line, removed 1 line
+      13  
+      14  # ── Constants ────────────────────────────────────────────────
+          ─────────────────
+      15  
+      16 -SUITS = ["♠", "♥", "♦", "♣"]                                   
+      16 +SUITS = ["♠", "❤", "♦", "♣"]                                   
+      17  RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J"
+          , "Q", "K"]
+      18  WIN_SCORE = 121
+      19  
+
+⏺ Also make all suit glyphs bold so they render with consistent weight:
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 2 lines, removed 2 lines
+      741      fs = 10.0 if small else 13.0
+      742      center_suit_size = 14.0 if small else 18.0  # fixed size s
+           o all suits render same width
+      743      cmds.append(CanvasText(x + 4, y + 5, rank, size=fs, color=
+           col, bold=True))
+      744 -    cmds.append(CanvasText(x + 4, y + 5 + fs + 2, suit, size=f
+          -s - 2, color=col))                                            
+      745 -    cmds.append(CanvasText(x + w / 2, y + h / 2, suit, size=ce
+          -nter_suit_size, color=col, align="center_center"))            
+      744 +    cmds.append(CanvasText(x + 4, y + 5 + fs + 2, suit, size=f
+          +s - 2, color=col, bold=True))                                 
+      745 +    cmds.append(CanvasText(x + w / 2, y + h / 2, suit, size=ce
+          +nter_suit_size, color=col, bold=True, align="center_center")) 
+      746  
+      747  def _draw_game(d):
+      748      cmds = []
+
+⏺ Bash(plexi app check /Users/ashleyyoung/game/.plexi/apps/cribbage 2>&1)
+  ⎿  ✓ manifest — cribbage (Cribbage)
+     ✓ SDK — module-level init/update/view
+     ✓ render 320x240 — 1 command(s)
+     … +4 lines (ctrl+o to expand)
+
+⏺ Done — switched ♥ to ❤ (solid heavy heart) and made all suit glyphs bold so
+  they all render with the same filled weight.
+
+✻ Worked for 35s
+
+❯ '/var/folders/2y/yd0qmsrn58scpqplc8x6w6_m0000gn/T/TemporaryItems/NSIRD_screen 
+  captureui_Qlg2xM/Screenshot 2026-06-26 at 12.17.15 AM.png'                    
+                                                                                
+  still too big                                                                 
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ ❤ renders as an emoji and scales differently. Reverting to ♥ — now that
+  bold=True is set it should render solid:
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 1 line, removed 1 line
+      13  
+      14  # ── Constants ────────────────────────────────────────────────
+          ─────────────────
+      15  
+      16 -SUITS = ["♠", "❤", "♦", "♣"]                                   
+      16 +SUITS = ["♠", "♥", "♦", "♣"]                                   
+      17  RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J"
+          , "Q", "K"]
+      18  WIN_SCORE = 121
+      19  
+
+⏺ Bash(plexi app check /Users/ashleyyoung/game/.plexi/apps/cribbage 2>&1)
+  ⎿  ✓ manifest — cribbage (Cribbage)
+     ✓ SDK — module-level init/update/view
+     ✓ render 320x240 — 1 command(s)
+     … +4 lines (ctrl+o to expand)
+
+⏺ Back to ♥ with bold=True applied. Let me know if it's still rendering hollow —
+  if so I'll draw the suit shapes manually with canvas primitives instead of
+  relying on glyphs.
+
+✻ Crunched for 25s
+
+❯ menu screen takes a long time to load                                         
+
+⏺ The init() function calls load() (which reads every state key) and then loops
+  through blank() doing another state.get() for each key — double the reads on
+  startup for no reason. Simplify it to a single check:
+
+⏺ Update(.plexi/apps/cribbage/main.py)  ⎿  Added 2 lines, removed 4 lines
+      511  # ── Init / Update / View ────────────────────────────────────
+           ──────────────────
+      512  
+      513  def init(size, args):
+      514 -    d = load()                                                
+      515 -    missing = {k: v for k, v in blank().items() if state.get(k
+          -) is None}                                                    
+      514      effects = [SetTitle("Cribbage"), SetStatus("Cribbage vs CP
+           U"), SetMouseTracking(True)]
+      517 -    if missing:                                               
+      518 -        effects.append(SetState(missing))                     
+      515 +    if state.get("screen") is None:                           
+      516 +        effects.append(SetState(blank()))                     
+      517      return effects
+      518  
+      519  def update(event):
+
+⏺ Bash(plexi app check /Users/ashleyyoung/game/.plexi/apps/cribbage 2>&1)
+  ⎿  ✓ manifest — cribbage (Cribbage)
+     ✓ SDK — module-level init/update/view
+     ✓ render 320x240 — 1 command(s)
+     … +4 lines (ctrl+o to expand)
+
+⏺ Done. If it's still slow after this, it's likely Python venv cold-start
+  overhead rather than anything in the app code — that's a Plexi runtime
+  concern, not something we can fix in the app itself.
+
+✻ Cogitated for 53s
+
+❯ '/var/folders/2y/yd0qmsrn58scpqplc8x6w6_m0000gn/T/TemporaryItems/NSIRD_screen 
+  captureui_fUn7sQ/Screenshot 2026-06-26 at 12.19.45 AM.png'                    
+                                                                                
+  hearts still look different                                                   
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ The ♥ glyph is rendering as outline regardless of bold — it's a font issue.
+  Let me check what canvas primitives are available to draw it properly:
+
+  Searched for 4 patterns (ctrl+o to expand)
+
+⏺ I can draw a proper heart with two circles and a rotated rect approximation.
+  Let me replace the heart glyph with canvas shapes:
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 1 line, removed 1 line
+       9  from plexi_sdk import state
+      10  from plexi_sdk.effects import SetState, SetStatus, SetTitle, Se
+          tMouseTracking
+      11  from plexi_sdk.events import KeyEvent, MouseEvent, Resize
+      12 -from plexi_sdk.ui import AppBar, Canvas, CanvasRect, CanvasText
+         -, Column, FooterKeys                                           
+      12 +from plexi_sdk.ui import AppBar, Canvas, CanvasCircle, CanvasRe
+         +ct, CanvasText, Column, FooterKeys                             
+      13  
+      14  # ── Constants ────────────────────────────────────────────────
+          ─────────────────
+      15  
+
+⏺ Now replace the SUITS heart with a sentinel and draw it geometrically:
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 1 line, removed 1 line
+      13  
+      14  # ── Constants ────────────────────────────────────────────────
+          ─────────────────
+      15  
+      16 -SUITS = ["♠", "♥", "♦", "♣"]                                   
+      16 +SUITS = ["♠", "H", "♦", "♣"]  # H = hearts, drawn as shapes    
+      17  RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J"
+          , "Q", "K"]
+      18  WIN_SCORE = 121
+      19  
+
+⏺ Now update card_color to still detect hearts, and add a helper to draw the
+  heart shape. Then update _draw_card:
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 14 lines
+      44      _, s = card
+      45      return C_HEARTS if s in (1, 2) else C_SPADES
+      46  
+      47 +def _draw_heart(cmds, cx, cy, size, color):                    
+      48 +    r = size * 0.34                                            
+      49 +    # Two bumps                                                
+      50 +    cmds.append(CanvasCircle(cx - r * 0.52, cy - r * 0.25, r, c
+         +olor))                                                         
+      51 +    cmds.append(CanvasCircle(cx + r * 0.52, cy - r * 0.25, r, c
+         +olor))                                                         
+      52 +    # Body filling the gap and tapering to a point             
+      53 +    cmds.append(CanvasRect(cx - r * 0.9, cy - r * 0.25, r * 1.8
+         +, r * 1.2, color))                                             
+      54 +    # Taper: shrinking rows toward the point                   
+      55 +    steps = 6                                                  
+      56 +    for i in range(steps):                                     
+      57 +        f = 1.0 - (i + 1) / steps                              
+      58 +        row_w = r * 1.8 * f                                    
+      59 +        cmds.append(CanvasRect(cx - row_w / 2, cy - r * 0.25 + 
+         +r * 1.2 + i * r * 0.22, row_w, r * 0.24, color))               
+      60 +                                                               
+      61  def new_deck():
+      62      deck = [(r, s) for r in range(13) for s in range(4)]
+      63      random.shuffle(deck)
+
+⏺ Now update _draw_card to use this for hearts and show "♥" only in the corner
+  text:
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 7 lines, removed 3 lines
+      751      rank = RANKS[r]
+      752      suit = SUITS[s]
+      753      fs = 10.0 if small else 13.0
+      754 -    center_suit_size = 14.0 if small else 18.0  # fixed size s
+          -o all suits render same width                                 
+      754 +    center_suit_size = 14.0 if small else 18.0                
+      755 +    corner_suit = "♥" if suit == "H" else suit                
+      756      cmds.append(CanvasText(x + 4, y + 5, rank, size=fs, color=
+           col, bold=True))
+      756 -    cmds.append(CanvasText(x + 4, y + 5 + fs + 2, suit, size=f
+          -s - 2, color=col, bold=True))                                 
+      757 -    cmds.append(CanvasText(x + w / 2, y + h / 2, suit, size=ce
+          -nter_suit_size, color=col, bold=True, align="center_center")) 
+      757 +    cmds.append(CanvasText(x + 4, y + 5 + fs + 2, corner_suit,
+          + size=fs - 2, color=col, bold=True))                          
+      758 +    if suit == "H":                                           
+      759 +        _draw_heart(cmds, x + w / 2, y + h / 2, center_suit_si
+          +ze, col)                                                      
+      760 +    else:                                                     
+      761 +        cmds.append(CanvasText(x + w / 2, y + h / 2, suit, siz
+          +e=center_suit_size, color=col, bold=True, align="center_center
+          +"))                                                           
+      762  
+      763  def _draw_game(d):
+      764      cmds = []
+
+⏺ Bash(plexi app check /Users/ashleyyoung/game/.plexi/apps/cribbage 2>&1)
+  ⎿  ✓ manifest — cribbage (Cribbage)
+     ✓ SDK — module-level init/update/view
+     ✓ render 320x240 — 1 command(s)
+     … +4 lines (ctrl+o to expand)
+
+⏺ Hearts are now drawn geometrically — two circles for the bumps and tapering
+  rectangles for the point — so they'll always render solid and sized
+  consistently with the other suits. The corner ♥ text glyph is kept small where
+  the hollow rendering is less noticeable.
+
+✻ Worked for 1m 48s
+
+❯ '/var/folders/2y/yd0qmsrn58scpqplc8x6w6_m0000gn/T/TemporaryItems/NSIRD_screen 
+  captureui_H4bB37/Screenshot 2026-06-26 at 12.22.34 AM.png'                    
+                                                                                
+  good try but terrible. what else can we do? can we make the other icons       
+  larger to be the same size as the heart?                                      
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ The geometric heart looks chunky. Easiest fix — just bump the text suit size
+  up to match the heart's visual footprint:
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 1 line, removed 1 line
+      751      rank = RANKS[r]
+      752      suit = SUITS[s]
+      753      fs = 10.0 if small else 13.0
+      754 -    center_suit_size = 14.0 if small else 18.0                
+      754 +    center_suit_size = 18.0 if small else 28.0                
+      755      corner_suit = "♥" if suit == "H" else suit
+      756      cmds.append(CanvasText(x + 4, y + 5, rank, size=fs, color=
+           col, bold=True))
+      757      cmds.append(CanvasText(x + 4, y + 5 + fs + 2, corner_suit,
+            size=fs - 2, color=col, bold=True))
+
+⏺ And scale the heart down slightly so it matches that size:
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 1 line, removed 1 line
+      756      cmds.append(CanvasText(x + 4, y + 5, rank, size=fs, color=
+           col, bold=True))
+      757      cmds.append(CanvasText(x + 4, y + 5 + fs + 2, corner_suit,
+            size=fs - 2, color=col, bold=True))
+      758      if suit == "H":
+      759 -        _draw_heart(cmds, x + w / 2, y + h / 2, center_suit_si
+          -ze, col)                                                      
+      759 +        _draw_heart(cmds, x + w / 2, y + h / 2, center_suit_si
+          +ze * 0.7, col)                                                
+      760      else:
+      761          cmds.append(CanvasText(x + w / 2, y + h / 2, suit, siz
+           e=center_suit_size, color=col, bold=True, align="center_center
+           "))
+      762  
+
+⏺ Bash(plexi app check /Users/ashleyyoung/game/.plexi/apps/cribbage 2>&1)
+  ⎿  ✓ manifest — cribbage (Cribbage)
+     ✓ SDK — module-level init/update/view
+     ✓ render 320x240 — 1 command(s)
+     … +4 lines (ctrl+o to expand)
+
+⏺ ♠ ♦ ♣ are now 28pt so they should match the heart's footprint. If the heart
+  still looks off we can tweak the 0.7 multiplier up or down.
+
+✻ Baked for 42s
+
+❯ '/var/folders/2y/yd0qmsrn58scpqplc8x6w6_m0000gn/T/TemporaryItems/NSIRD_screen 
+  captureui_dZY1JP/Screenshot 2026-06-26 at 12.25.39 AM.png'                    
+                                                                                
+  make hearts back to the heart that's the same font not this drawn one         
+  Read 1 file (ctrl+o to expand)
+
+⏺ Reverting hearts to the text glyph, same as the other suits:
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 1 line, removed 1 line
+      13  
+      14  # ── Constants ────────────────────────────────────────────────
+          ─────────────────
+      15  
+      16 -SUITS = ["♠", "H", "♦", "♣"]  # H = hearts, drawn as shapes    
+      16 +SUITS = ["♠", "♥", "♦", "♣"]                                   
+      17  RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J"
+          , "Q", "K"]
+      18  WIN_SCORE = 121
+      19  
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 2 lines, removed 6 lines
+      752      suit = SUITS[s]
+      753      fs = 10.0 if small else 13.0
+      754      center_suit_size = 18.0 if small else 28.0
+      755 -    corner_suit = "♥" if suit == "H" else suit                
+      755      cmds.append(CanvasText(x + 4, y + 5, rank, size=fs, color=
+           col, bold=True))
+      757 -    cmds.append(CanvasText(x + 4, y + 5 + fs + 2, corner_suit,
+          - size=fs - 2, color=col, bold=True))                          
+      758 -    if suit == "H":                                           
+      759 -        _draw_heart(cmds, x + w / 2, y + h / 2, center_suit_si
+          -ze * 0.7, col)                                                
+      760 -    else:                                                     
+      761 -        cmds.append(CanvasText(x + w / 2, y + h / 2, suit, siz
+          -e=center_suit_size, color=col, bold=True, align="center_center
+          -"))                                                           
+      756 +    cmds.append(CanvasText(x + 4, y + 5 + fs + 2, suit, size=f
+          +s - 2, color=col, bold=True))                                 
+      757 +    cmds.append(CanvasText(x + w / 2, y + h / 2, suit, size=ce
+          +nter_suit_size, color=col, bold=True, align="center_center")) 
+      758  
+      759  def _draw_game(d):
+      760      cmds = []
+
+⏺ Bash(plexi app check /Users/ashleyyoung/game/.plexi/apps/cribbage 2>&1)
+  ⎿  ✓ manifest — cribbage (Cribbage)
+     ✓ SDK — module-level init/update/view
+     ✓ render 320x240 — 1 command(s)
+     … +4 lines (ctrl+o to expand)
+
+⏺ Done — back to ♥ glyph, all four suits rendered the same way at 28pt. The ♥
+  will be the outlined version from the font, but at least everything is
+  consistent now.
+
+✻ Cooked for 27s
+
+❯ '/var/folders/2y/yd0qmsrn58scpqplc8x6w6_m0000gn/T/TemporaryItems/NSIRD_screen 
+  captureui_zOzBWY/Screenshot 2026-06-26 at 12.27.03 AM.png'                    
+                                                                                
+                                                                                
+  Make the heart glyph 4pt font smaller than other glyphs                       
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 2 lines, removed 1 line
+      754      center_suit_size = 18.0 if small else 28.0
+      755      cmds.append(CanvasText(x + 4, y + 5, rank, size=fs, color=
+           col, bold=True))
+      756      cmds.append(CanvasText(x + 4, y + 5 + fs + 2, suit, size=f
+           s - 2, color=col, bold=True))
+      757 -    cmds.append(CanvasText(x + w / 2, y + h / 2, suit, size=ce
+          -nter_suit_size, color=col, bold=True, align="center_center")) 
+      757 +    suit_size = (center_suit_size - 4.0) if suit == "♥" else c
+          +enter_suit_size                                               
+      758 +    cmds.append(CanvasText(x + w / 2, y + h / 2, suit, size=su
+          +it_size, color=col, bold=True, align="center_center"))        
+      759  
+      760  def _draw_game(d):
+      761      cmds = []
+
+⏺ Bash(plexi app check /Users/ashleyyoung/game/.plexi/apps/cribbage 2>&1)
+  ⎿  ✓ manifest — cribbage (Cribbage)
+     ✓ SDK — module-level init/update/view
+     ✓ render 320x240 — 1 command(s)
+     … +4 lines (ctrl+o to expand)
+
+⏺ Done — ♥ now renders at 24pt while ♠ ♦ ♣ stay at 28pt.
+
+✻ Cogitated for 17s
+
+❯ '/var/folders/2y/yd0qmsrn58scpqplc8x6w6_m0000gn/T/TemporaryItems/NSIRD_screen 
+  captureui_RS836c/Screenshot 2026-06-26 at 12.28.32 AM.png'                    
+                                                                                
+  CLose... make the heart 4pt smaller again                                     
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 1 line, removed 1 line
+      754      center_suit_size = 18.0 if small else 28.0
+      755      cmds.append(CanvasText(x + 4, y + 5, rank, size=fs, color=
+           col, bold=True))
+      756      cmds.append(CanvasText(x + 4, y + 5 + fs + 2, suit, size=f
+           s - 2, color=col, bold=True))
+      757 -    suit_size = (center_suit_size - 4.0) if suit == "♥" else c
+          -enter_suit_size                                               
+      757 +    suit_size = (center_suit_size - 8.0) if suit == "♥" else c
+          +enter_suit_size                                               
+      758      cmds.append(CanvasText(x + w / 2, y + h / 2, suit, size=su
+           it_size, color=col, bold=True, align="center_center"))
+      759  
+      760  def _draw_game(d):
+
+⏺ Bash(plexi app check /Users/ashleyyoung/game/.plexi/apps/cribbage 2>&1)
+  ⎿  ✓ manifest — cribbage (Cribbage)
+     ✓ SDK — module-level init/update/view
+     ✓ render 320x240 — 1 command(s)
+     … +4 lines (ctrl+o to expand)
+
+⏺ ♥ is now at 20pt, others at 28pt.
+
+✻ Sautéed for 8s
+
+❯ make all card icons emojis at 14 size in corner and 20 size in center of      
+  cards                                                                         
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 1 line, removed 1 line
+      13  
+      14  # ── Constants ────────────────────────────────────────────────
+          ─────────────────
+      15  
+      16 -SUITS = ["♠", "♥", "♦", "♣"]                                   
+      16 +SUITS = ["♠", "♥", "♦", "♣"]                                   
+      17  RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J"
+          , "Q", "K"]
+      18  WIN_SCORE = 121
+      19  
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 4 lines, removed 4 lines
+      751      rank = RANKS[r]
+      752      suit = SUITS[s]
+      753      fs = 10.0 if small else 13.0
+      754 -    center_suit_size = 18.0 if small else 28.0                
+      754 +    corner_suit_size = 10.0 if small else 14.0                
+      755 +    center_suit_size = 13.0 if small else 20.0                
+      756      cmds.append(CanvasText(x + 4, y + 5, rank, size=fs, color=
+           col, bold=True))
+      756 -    cmds.append(CanvasText(x + 4, y + 5 + fs + 2, suit, size=f
+          -s - 2, color=col, bold=True))                                 
+      757 -    suit_size = (center_suit_size - 8.0) if suit == "♥" else c
+          -enter_suit_size                                               
+      758 -    cmds.append(CanvasText(x + w / 2, y + h / 2, suit, size=su
+          -it_size, color=col, bold=True, align="center_center"))        
+      757 +    cmds.append(CanvasText(x + 4, y + 5 + fs + 1, suit, size=c
+          +orner_suit_size, color=col))                                  
+      758 +    cmds.append(CanvasText(x + w / 2, y + h / 2, suit, size=ce
+          +nter_suit_size, color=col, align="center_center"))            
+      759  
+      760  def _draw_game(d):
+      761      cmds = []
+
+⏺ Bash(plexi app check /Users/ashleyyoung/game/.plexi/apps/cribbage 2>&1)
+  ⎿  ✓ manifest — cribbage (Cribbage)
+     ✓ SDK — module-level init/update/view
+     ✓ render 320x240 — 1 command(s)
+     … +4 lines (ctrl+o to expand)
+
+⏺ Done — all suits now use emoji variants (♠️♥️♦️♣️), 14pt in the corner and
+  20pt in the center, no bold so the emoji renderer handles the fill itself.
+
+✻ Cooked for 32s
+
+❯ Switch to the heavy heart character "❤" which is always                       
+    filled                                                                      
+
+⏺ Update(.plexi/apps/cribbage/main.py)  ⎿  Added 1 line, removed 1 line
+      13  
+      14  # ── Constants ────────────────────────────────────────────────
+          ─────────────────
+      15  
+      16 -SUITS = ["♠️", "♥️", "♦️", "♣️"]                               
+      16 +SUITS = ["♠️", "❤", "♦️", "♣️"]                                
+      17  RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J"
+          , "Q", "K"]
+      18  WIN_SCORE = 121
+      19  
+
+⏺ Bash(plexi app check /Users/ashleyyoung/game/.plexi/apps/cribbage 2>&1)
+  ⎿  ✓ manifest — cribbage (Cribbage)
+     ✓ SDK — module-level init/update/view
+     ✓ render 320x240 — 1 command(s)
+     … +4 lines (ctrl+o to expand)
+
+⏺ Done. If ❤ still renders larger than the others at 20pt, let me know and I'll
+  drop it a few points independently.
+
+✻ Cooked for 16s
+
+❯ '/var/folders/2y/yd0qmsrn58scpqplc8x6w6_m0000gn/T/TemporaryItems/NSIRD_screen 
+  captureui_oddflA/Screenshot 2026-06-26 at 12.35.17 AM.png'                    
+                                                                                
+  little too big still, drop heart font a few point so they look the same as    
+  others                                                                        
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 5 lines, removed 2 lines
+      753      fs = 10.0 if small else 13.0
+      754      corner_suit_size = 10.0 if small else 14.0
+      755      center_suit_size = 13.0 if small else 20.0
+      756 +    is_heart = suit == "❤"                                    
+      757 +    corner_size = (corner_suit_size - 3.0) if is_heart else co
+          +rner_suit_size                                                
+      758 +    center_size = (center_suit_size - 5.0) if is_heart else ce
+          +nter_suit_size                                                
+      759      cmds.append(CanvasText(x + 4, y + 5, rank, size=fs, color=
+           col, bold=True))
+      757 -    cmds.append(CanvasText(x + 4, y + 5 + fs + 1, suit, size=c
+          -orner_suit_size, color=col))                                  
+      758 -    cmds.append(CanvasText(x + w / 2, y + h / 2, suit, size=ce
+          -nter_suit_size, color=col, align="center_center"))            
+      760 +    cmds.append(CanvasText(x + 4, y + 5 + fs + 1, suit, size=c
+          +orner_size, color=col))                                       
+      761 +    cmds.append(CanvasText(x + w / 2, y + h / 2, suit, size=ce
+          +nter_size, color=col, align="center_center"))                 
+      762  
+      763  def _draw_game(d):
+      764      cmds = []
+
+⏺ Bash(plexi app check /Users/ashleyyoung/game/.plexi/apps/cribbage 2>&1)
+  ⎿  ✓ manifest — cribbage (Cribbage)
+     ✓ SDK — module-level init/update/view
+     ✓ render 320x240 — 1 command(s)
+     … +4 lines (ctrl+o to expand)
+
+⏺ ❤ is now 11pt in the corner and 15pt in the center. Let me know if it needs
+  more tweaking.
+
+✻ Baked for 21s
+
+❯ space for go                                                                  
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 1 line, removed 1 line
+      573      if phase == "play":
+      574          if int(d.get("current_player", 0)) != 0:
+      575              return []
+      576 -        if key == "g":                                        
+      576 +        if key in ("g", "space"):                             
+      577              d2 = player_go(d)
+      578              return [SetState(d2), SetStatus(d2["message"])]
+      579          if key in "1234":
+
+⏺ Also update the footer label:
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 1 line, removed 1 line
+      704      elif phase == "discard":
+      705          footer = FooterKeys([("1-6", "select card"), ("enter",
+            "confirm"), ("q", "quit")])
+      706      elif phase == "play":
+      707 -        footer = FooterKeys([("1-4", "play"), ("g", "go"), ("q
+          -", "quit")])                                                  
+      707 +        footer = FooterKeys([("1-4", "play"), ("space/g", "go"
+          +), ("q", "quit")])                                            
+      708      elif phase == "show":
+      709          footer = FooterKeys([("enter", "next"), ("q", "quit")]
+           )
+      710      elif phase == "game_over":
+
+⏺ Done. Space or G both say Go now.
+
+✻ Cogitated for 14s
+
+❯ '/var/folders/2y/yd0qmsrn58scpqplc8x6w6_m0000gn/T/TemporaryItems/NSIRD_screen 
+  captureui_KMcx3V/Screenshot 2026-06-26 at 12.38.04 AM.png'                    
+                                                                                
+  crammed at the top when scoring. when scoring each person's hand and the crib 
+  put that hand in middle of screen with the background blurred or dimmed and   
+  the hand score directly below it with a breakdown of where the points are     
+  coming from                                                                   
+
+  Read 1 file (ctrl+o to expand)
+
+⏺ I'll replace the show phase with a modal overlay approach — dim the
+  background, centered panel with the 5 cards (hand + starter) and score
+  breakdown below:
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 50 lines, removed 51 lines
+      889      elif phase == "show":
+      890          show_phase = str(d.get("show_phase", "player"))
+      891          show_scores = dict(d.get("show_scores", {}))
+      892 -        dealer = int(d.get("dealer", 0))                      
+      893 -                                                              
+      894 -        # Top row: CPU hand (small, always face up) + Crib (sm
+          -all, face up when it's crib turn)                             
+      895 -        SMALL_W = CARD_W * 0.7                                
+      896 -        SMALL_H = CARD_H * 0.7                                
+      897 -        SMALL_GAP = 5.0                                       
+      898 -        top_y = 90.0                                          
+      899 -                                                              
+      900 -        # CPU hand — left of center                           
+      901 -        cpu_hand = list(d.get("cpu_hand", []))                
+      902 -        cpu_total_w = len(cpu_hand) * SMALL_W + (len(cpu_hand)
+          - - 1) * SMALL_GAP                                             
+      903 -        cpu_sx = w / 2 - cpu_total_w - 20                     
+      904 -        cpu_active = show_phase == "cpu"                      
+      905 -        cpu_label_col = C_YELLOW if cpu_active else C_MUTED   
+      906 -        cpu_pts = show_scores.get("cpu")                      
+      907 -        cpu_label = f"CPU Hand{f'  +{cpu_pts}' if cpu_pts is n
+          -ot None else ''}"                                             
+      908 -        cmds.append(CanvasText(cpu_sx + cpu_total_w / 2, top_y
+          - - 14, cpu_label, size=10.0, color=cpu_label_col, align="cente
+          -r_center"))                                                   
+      909 -        for i, card in enumerate(cpu_hand):                   
+      910 -            cx = cpu_sx + i * (SMALL_W + SMALL_GAP)           
+      911 -            border_col = C_YELLOW if cpu_active else None     
+      912 -            _draw_card(cmds, cx, top_y, card, face_up=True, sm
+          -all=True, selected=cpu_active)                                
+      913 -                                                              
+      914 -        # Crib — right of center                              
+      915 -        crib = list(d.get("crib", []))                        
+      916 -        crib_total_w = len(crib) * SMALL_W + (len(crib) - 1) *
+          - SMALL_GAP                                                    
+      917 -        crib_sx = w / 2 + 20                                  
+      918 -        crib_active = show_phase == "crib"                    
+      919 -        crib_face_up = show_phase == "crib"                   
+      920 -        crib_pts = show_scores.get("crib")                    
+      892          crib_owner = "Your" if dealer == 0 else "CPU"
+      922 -        crib_label = f"{crib_owner} Crib{f'  +{crib_pts}' if c
+          -rib_pts is not None else ''}"                                 
+      923 -        crib_label_col = C_YELLOW if crib_active else C_MUTED 
+      924 -        cmds.append(CanvasText(crib_sx + crib_total_w / 2, top
+          -_y - 14, crib_label, size=10.0, color=crib_label_col, align="c
+          -enter_center"))                                               
+      925 -        for i, card in enumerate(crib):                       
+      926 -            cx = crib_sx + i * (SMALL_W + SMALL_GAP)          
+      927 -            _draw_card(cmds, cx, top_y, card, face_up=crib_fac
+          -e_up, small=True, selected=crib_active)                       
+      893  
+      929 -        # Active hand at bottom (full size)                   
+      894          if show_phase == "player":
+      895              active_hand = list(d.get("player_hand", []))
+      932 -            active_label = "Your Hand"                        
+      896 +            label = "Your Hand"                               
+      897          elif show_phase == "cpu":
+      898              active_hand = list(d.get("cpu_hand", []))
+      935 -            active_label = "CPU's Hand — being counted"       
+      899 +            label = "CPU's Hand"                              
+      900          else:
+      901              active_hand = list(d.get("crib", []))
+      938 -            active_label = f"{crib_owner} Crib — being counted
+          -"                                                             
+      902 +            label = f"{crib_owner} Crib"                      
+      903  
+      940 -        cy = h - 160.0                                        
+      941 -        sx = _hand_x_start(len(active_hand))                  
+      942 -        active_pts = show_scores.get("player") if show_phase =
+          -= "player" else None                                          
+      943 -        active_lbl_full = f"{active_label}{f'  → {active_pts} 
+          -pts' if active_pts is not None else ''}"                      
+      944 -        cmds.append(CanvasText(w / 2, cy - 14, active_lbl_full
+          -, size=10.0, color=C_YELLOW, align="center_center"))          
+      945 -        for i, card in enumerate(active_hand):                
+      946 -            cx = sx + i * (CARD_W + CARD_GAP)                 
+      947 -            _draw_card(cmds, cx, cy, card)                    
+      904 +        # All 5 cards: hand + starter                         
+      905 +        all_cards = active_hand + ([starter] if starter else [
+          +])                                                            
+      906 +        n = len(all_cards)                                    
+      907 +        total_w = n * CARD_W + (n - 1) * CARD_GAP             
+      908 +        panel_pad = 28.0                                      
+      909 +        panel_w = min(total_w + panel_pad * 2, w - 40)        
+      910 +        panel_h = CARD_H + 130.0                              
+      911 +        panel_x = (w - panel_w) / 2                           
+      912 +        panel_y = (h - panel_h) / 2                           
+      913  
+      949 -        bx, by, bw, bh = _confirm_btn_rect()                  
+      950 -        lbl = "Score Crib" if show_phase == "cpu" else ("New H
+          -and" if show_phase == "crib" else "Count Hand →")             
+      951 -        cmds.append(CanvasRect(bx, by, bw, bh, C_ACCENT, radiu
+          -s=6.0))                                                       
+      952 -        cmds.append(CanvasText(bx + bw / 2, by + bh / 2, lbl, 
+          -size=13.0, color=C_BG, bold=True, align="center_center"))     
+      914 +        # Dim entire background                               
+      915 +        cmds.append(CanvasRect(0, 0, w, h, "#000000bb"))      
+      916  
+      917 +        # Modal panel                                         
+      918 +        cmds.append(CanvasRect(panel_x - 2, panel_y - 2, panel
+          +_w + 4, panel_h + 4, C_BORDER, radius=14.0))                  
+      919 +        cmds.append(CanvasRect(panel_x, panel_y, panel_w, pane
+          +l_h, "#1e1e2e", radius=12.0))                                 
+      920 +                                                              
+      921 +        # Label                                               
+      922 +        cmds.append(CanvasText(w / 2, panel_y + 18, label, siz
+          +e=14.0, color=C_YELLOW, bold=True, align="center_center"))    
+      923 +                                                              
+      924 +        # Cards centered in panel, starter separated with a ga
+          +p                                                             
+      925 +        cards_x = (w - total_w) / 2                           
+      926 +        cards_y = panel_y + 38.0                              
+      927 +        for i, card in enumerate(all_cards):                  
+      928 +            gap = CARD_GAP + 12.0 if i == len(active_hand) els
+          +e CARD_GAP                                                    
+      929 +            cx = cards_x + i * (CARD_W + CARD_GAP) + (12.0 if 
+          +i >= len(active_hand) else 0)                                 
+      930 +            is_starter = i == len(active_hand)                
+      931 +            _draw_card(cmds, cx, cards_y, card, selected=is_st
+          +arter)                                                        
+      932 +        if starter:                                           
+      933 +            starter_label_x = cards_x + len(active_hand) * (CA
+          +RD_W + CARD_GAP) + 12 + CARD_W / 2                            
+      934 +            cmds.append(CanvasText(starter_label_x, cards_y - 
+          +12, "starter", size=8.0, color=C_MUTED, align="center_center")
+          +)                                                             
+      935 +                                                              
+      936 +        # Score                                               
+      937 +        pts = show_scores.get(show_phase)                     
+      938 +        score_y = cards_y + CARD_H + 18                       
+      939 +        if pts is not None:                                   
+      940 +            cmds.append(CanvasText(w / 2, score_y, str(pts) + 
+          +" pts", size=22.0, color=C_GREEN, bold=True, align="center_cen
+          +ter"))                                                        
+      941 +            breakdown = list(d.get("score_breakdown", []))    
+      942 +            if breakdown:                                     
+      943 +                cmds.append(CanvasText(w / 2, score_y + 28, " 
+          + ·  ".join(breakdown), size=10.0, color=C_MUTED, align="center
+          +_center"))                                                    
+      944 +        else:                                                 
+      945 +            cmds.append(CanvasText(w / 2, score_y + 8, "press 
+          +enter to count", size=11.0, color=C_MUTED, align="center_cente
+          +r"))                                                          
+      946 +                                                              
+      947 +        # Next button                                         
+      948 +        btn_y = panel_y + panel_h - 44                        
+      949 +        lbl = "Count Crib →" if show_phase == "cpu" else ("New
+          + Hand →" if show_phase == "crib" else "Count Hand →")         
+      950 +        cmds.append(CanvasRect(w / 2 - 90, btn_y, 180, 34, C_A
+          +CCENT, radius=6.0))                                           
+      951 +        cmds.append(CanvasText(w / 2, btn_y + 17, lbl, size=12
+          +.0, color=C_BG, bold=True, align="center_center"))            
+      952 +                                                              
+      953      elif phase == "deal":
+      954          dealer_lbl = "You are" if dealer == 0 else "CPU is"
+      955          cmds.append(CanvasText(w / 2, h / 2 + 60, f"{dealer_lb
+           l} the dealer", size=14.0, color=C_MUTED, align="center_center
+           "))
+
+⏺ Also update the mouse handler for the show phase to hit the new button
+  position:
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 4 lines, removed 2 lines
+      646          return []
+      647  
+      648      if phase == "show":
+      649 -        bx, by, bw, bh = _confirm_btn_rect()                  
+      650 -        if bx <= x <= bx + bw and by <= y <= by + bh:         
+      649 +        panel_h = CARD_H + 130.0                              
+      650 +        panel_y = (sdk.canvas_height - panel_h) / 2           
+      651 +        btn_y = panel_y + panel_h - 44                        
+      652 +        if sdk.canvas_width / 2 - 90 <= x <= sdk.canvas_width 
+          +/ 2 + 90 and btn_y <= y <= btn_y + 34:                        
+      653              d2 = do_show(d)
+      654              return [SetState(d2), SetStatus(d2["message"])]
+      655          return []
+
+⏺ Bash(plexi app check /Users/ashleyyoung/game/.plexi/apps/cribbage 2>&1)
+  ⎿  ✓ manifest — cribbage (Cribbage)
+     ✓ SDK — module-level init/update/view
+     ✓ render 320x240 — 1 command(s)
+     … +4 lines (ctrl+o to expand)
+
+⏺ The show phase now dims the background and pops up a centered modal with all 5
+  cards (hand + starter labeled separately), score in green, and the breakdown
+  below it. Press Enter or click the button to advance through each hand.
+
+✻ Cogitated for 1m 18s
+
+❯  individually'/var/folders/2y/yd0qmsrn58scpqplc8x6w6_m0000gn/T/TemporaryItems 
+  /NSIRD_screencaptureui_fRTgE5/Screenshot 2026-06-26 at 12.41.34 AM.png'       
+                                                                                
+  The scores are being shown a screen later than the hand is being counted i    
+  think                                                                         
+
+⏺ The issue is do_show scores AND advances in one step, so the score appears on
+  the next hand's screen. I need to split it: first press shows the score,
+  second press advances.
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 28 lines, removed 19 lines
+      479  
+      480  def do_show(d):
+      481      show_phase = str(d.get("show_phase", "player"))
+      482 +    show_scores = dict(d.get("show_scores", {}))              
+      483      starter = d.get("starter")
+      484      dealer = int(d.get("dealer", 0))
+      484 -    show_scores = dict(d.get("show_scores", {}))              
+      485  
+      486 +    # First press: score and display. Second press: advance.  
+      487 +    if show_phase in show_scores:                             
+      488 +        return _advance_show(d)                               
+      489 +                                                              
+      490      if show_phase == "player":
+      491          hand = list(d.get("player_hand", []))
+      492          pts, breakdown = score_hand(hand, starter)
+      493          player_score = int(d.get("player_score", 0)) + pts
+      494          show_scores["player"] = pts
+      491 -        d2 = {**d, "player_score": player_score, "score_breakd
+          -own": breakdown, "show_phase": "cpu",                         
+      492 -               "message": f"Your hand scores {pts}!", "last_sc
+          -ore": pts, "show_scores": show_scores}                        
+      493 -        w = check_winner(d2)                                  
+      494 -        return w if w else d2                                 
+      495 +        d2 = {**d, "player_score": player_score, "score_breakd
+          +own": breakdown,                                              
+      496 +               "message": f"Your hand scores {pts}!", "show_sc
+          +ores": show_scores}                                           
+      497 +        return check_winner(d2) or d2                         
+      498  
+      499      if show_phase == "cpu":
+      500          hand = list(d.get("cpu_hand", []))
+      501          pts, breakdown = score_hand(hand, starter)
+      502          cpu_score = int(d.get("cpu_score", 0)) + pts
+      503          show_scores["cpu"] = pts
+      501 -        d2 = {**d, "cpu_score": cpu_score, "score_breakdown": 
+          -breakdown, "show_phase": "crib",                              
+      502 -               "message": f"CPU hand scores {pts}.", "last_sco
+          -re": pts, "show_scores": show_scores}                         
+      503 -        w = check_winner(d2)                                  
+      504 -        return w if w else d2                                 
+      504 +        d2 = {**d, "cpu_score": cpu_score, "score_breakdown": 
+          +breakdown,                                                    
+      505 +               "message": f"CPU hand scores {pts}.", "show_sco
+          +res": show_scores}                                            
+      506 +        return check_winner(d2) or d2                         
+      507  
+      508      if show_phase == "crib":
+      509          crib = list(d.get("crib", []))
+      510          pts, breakdown = score_hand(crib, starter, is_crib=Tru
+           e)
+      511          show_scores["crib"] = pts
+      512          if dealer == 0:
+      511 -            player_score = int(d.get("player_score", 0)) + pts
+      512 -            msg = f"Your crib scores {pts}!"                  
+      513 -            d2 = {**d, "player_score": player_score}          
+      513 +            d2 = {**d, "player_score": int(d.get("player_score
+          +", 0)) + pts}                                                 
+      514          else:
+      515 -            cpu_score = int(d.get("cpu_score", 0)) + pts      
+      516 -            msg = f"CPU's crib scores {pts}."                 
+      517 -            d2 = {**d, "cpu_score": cpu_score}                
+      518 -        d2 = {**d2, "score_breakdown": breakdown, "message": m
+          -sg, "last_score": pts,                                        
+      519 -              "show_scores": show_scores, "phase": "deal", "de
+          -aler": 1 - dealer}                                            
+      520 -        w = check_winner(d2)                                  
+      521 -        return w if w else d2                                 
+      515 +            d2 = {**d, "cpu_score": int(d.get("cpu_score", 0))
+          + + pts}                                                       
+      516 +        d2 = {**d2, "score_breakdown": breakdown, "show_scores
+          +": show_scores,                                               
+      517 +               "message": f"Crib scores {pts}."}              
+      518 +        return check_winner(d2) or d2                         
+      519  
+      520      return d
+      521  
+      522 +def _advance_show(d):                                         
+      523 +    show_phase = str(d.get("show_phase", "player"))           
+      524 +    dealer = int(d.get("dealer", 0))                          
+      525 +    if show_phase == "player":                                
+      526 +        return {**d, "show_phase": "cpu", "score_breakdown": [
+          +]}                                                            
+      527 +    if show_phase == "cpu":                                   
+      528 +        return {**d, "show_phase": "crib", "score_breakdown": 
+          +[]}                                                           
+      529 +    if show_phase == "crib":                                  
+      530 +        d2 = {**d, "phase": "deal", "dealer": 1 - dealer}     
+      531 +        return check_winner(d2) or d2                         
+      532 +    return d                                                  
+      533 +                                                              
+      534  # ── Init / Update / View ────────────────────────────────────
+           ──────────────────
+      535  
+      536  def init(size, args):
+⏺ Also update the button label so it's clear what each press does:
+
+⏺ Update(.plexi/apps/cribbage/main.py)
+  ⎿  Added 9 lines, removed 1 line
+      957  
+      958          # Next button
+      959          btn_y = panel_y + panel_h - 44
+      960 -        lbl = "Count Crib →" if show_phase == "cpu" else ("New
+          - Hand →" if show_phase == "crib" else "Count Hand →")         
+      960 +        already_scored = show_phase in show_scores            
+      961 +        if not already_scored:                                
+      962 +            lbl = "Count →"                                   
+      963 +        elif show_phase == "player":                          
+      964 +            lbl = "CPU Hand →"                                
+      965 +        elif show_phase == "cpu":                             
+      966 +            lbl = "Count Crib →"                              
+      967 +        else:                                                 
+      968 +            lbl = "New Hand →"                                
+      969          cmds.append(CanvasRect(w / 2 - 90, btn_y, 180, 34, C_A
+           CCENT, radius=6.0))
+      970          cmds.append(CanvasText(w / 2, btn_y + 17, lbl, size=12
+           .0, color=C_BG, bold=True, align="center_center"))
+      971  
+
+⏺ Bash(plexi app check /Users/ashleyyoung/game/.plexi/apps/cribbage 2>&1)
+  ⎿  ✓ manifest — cribbage (Cribbage)
+     ✓ SDK — module-level init/update/view
+     ✓ render 320x240 — 1 command(s)
+     … +4 lines (ctrl+o to expand)
+
+⏺ Now each hand takes two presses: first press counts and shows the score right
+  there on the same screen, second press moves to the next hand. The button
+  label updates to reflect what the next press will do.
+
+✻ Crunched for 44s
