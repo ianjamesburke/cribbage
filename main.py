@@ -7,7 +7,7 @@ import itertools
 
 import plexi_sdk as sdk
 from plexi_sdk import state
-from plexi_sdk.effects import SetState, SetStatus, SetTitle, SetMouseTracking
+from plexi_sdk.effects import SetState, SetStatus, SetTitle
 from plexi_sdk.events import KeyEvent, MouseEvent, Resize
 from plexi_sdk.ui import AppBar, Canvas, CanvasCircle, CanvasRect, CanvasText, Column, FooterKeys
 
@@ -128,15 +128,18 @@ def score_hand(hand, starter, is_crib=False):
 
 def score_play_sequence(sequence):
     if not sequence:
-        return 0
+        return 0, []
     total = 0
+    reasons = []
     vals = [card_value(r) for r, s in sequence]
     count = sum(vals)
 
     if count == 15:
         total += 2
+        reasons.append("fifteen")
     if count == 31:
         total += 2
+        reasons.append("thirty-one")
 
     # Pairs at end
     if len(sequence) >= 2:
@@ -148,7 +151,10 @@ def score_play_sequence(sequence):
             else:
                 break
         if pair_count >= 2:
-            total += [0, 0, 2, 6, 12][pair_count]
+            pair_pts = [0, 0, 2, 6, 12][pair_count]
+            total += pair_pts
+            pair_names = ["", "", "pair", "three of a kind", "four of a kind"]
+            reasons.append(pair_names[pair_count])
 
     # Runs at end
     for size in range(min(len(sequence), 5), 2, -1):
@@ -156,9 +162,10 @@ def score_play_sequence(sequence):
         tail_ranks = sorted(c[0] for c in tail)
         if tail_ranks == list(range(tail_ranks[0], tail_ranks[0] + size)):
             total += size
+            reasons.append(f"run of {size}")
             break
 
-    return total
+    return total, reasons
 
 # ── CPU logic ─────────────────────────────────────────────────────────────────
 
@@ -188,7 +195,7 @@ def cpu_play_card(hand, sequence, running_count):
         v = card_value(card[0])
         if running_count + v > 31:
             continue
-        pts = score_play_sequence(sequence + [card])
+        pts, _ = score_play_sequence(sequence + [card])
         if pts > best_pts or best_idx is None:
             best_pts = pts
             best_idx = i
@@ -218,12 +225,16 @@ def blank():
         "player_passed": False,
         "cpu_passed": False,
         "message": "Welcome to Cribbage!",
+        "player_msg": "",
+        "cpu_msg": "",
         "score_breakdown": [],
         "show_phase": "player",
         "last_score": 0,
         "show_scores": {},  # {"player": N, "cpu": N, "crib": N} as each is counted
         "player_pile": [],
         "cpu_pile": [],
+        "peg_log": [],
+        "peg_panel_open": False,
     }
 
 def load():
@@ -257,9 +268,12 @@ def deal(d):
         "current_player": 1 - dealer,
         "player_passed": False,
         "cpu_passed": False,
+        "player_msg": "",
+        "cpu_msg": "",
         "message": "Select 2 cards to discard to the crib",
         "score_breakdown": [],
         "show_phase": "player",
+        "peg_log": [],
     }
 
 def do_discard(d):
@@ -348,11 +362,14 @@ def play_card(d, card_idx):
     player_pile = list(d.get("player_pile", [])) + [card]
     running_count += v
 
-    pts = score_play_sequence(sequence)
+    pts, reasons = score_play_sequence(sequence)
     player_score = int(d.get("player_score", 0)) + pts
-    msg = f"You play {card_str(card)}. Count: {running_count}"
+    pmsg = f"You play {card_str(card)}"
     if pts:
-        msg += f"  +{pts}!"
+        pmsg += f"  +{pts} ({', '.join(reasons)})!"
+
+    peg_log = list(d.get("peg_log", []))
+    peg_log.append({"who": "You", "card": card_str(card), "pts": pts, "reasons": reasons, "count": running_count})
 
     d2 = {
         **d,
@@ -364,45 +381,95 @@ def play_card(d, card_idx):
         "player_score": player_score,
         "current_player": 1,
         "player_passed": False,
-        "message": msg,
+        "player_msg": pmsg,
+        "message": pmsg,
+        "peg_log": peg_log,
     }
     w = check_winner(d2)
     if w:
         return w
 
+    if running_count == 31:
+        # 31 resets the sub-round; CPU leads the next fresh sequence
+        d2 = {**d2, "play_sequence": [], "running_count": 0,
+               "player_passed": False, "cpu_passed": False,
+               "play_pile": [], "player_pile": [], "cpu_pile": []}
+        if not d2.get("player_play_hand") and not d2.get("cpu_play_hand"):
+            return check_winner(d2) or advance_to_show(d2)
+        return cpu_play_turn(d2)
+
     if not d2.get("player_play_hand") and not d2.get("cpu_play_hand"):
         player_score2 = int(d2.get("player_score", 0)) + 1
-        d2 = {**d2, "player_score": player_score2, "message": msg + "  +1 last card"}
+        log2 = list(d2.get("peg_log", []))
+        log2.append({"who": "You", "card": None, "pts": 1, "reasons": ["last card"], "count": running_count})
+        d2 = {**d2, "player_score": player_score2, "peg_log": log2, "player_msg": pmsg + "  +1 last card", "message": pmsg + "  +1 last card"}
         w = check_winner(d2)
         return w if w else advance_to_show(d2)
 
     return cpu_play_turn(d2)
 
 def cpu_play_turn(d):
+    cpu_just_played = False  # did CPU play at least once in this call?
     while True:
         cpu_play_hand = list(d.get("cpu_play_hand", []))
         running_count = int(d.get("running_count", 0))
         current_player = int(d.get("current_player", 1))
         player_passed = bool(d.get("player_passed", False))
-        cpu_passed = bool(d.get("cpu_passed", False))
 
         if current_player != 1:
             break
 
+        # Both hands empty — nothing to do
+        if not d.get("player_play_hand") and not cpu_play_hand:
+            return advance_to_show(d)
+
         idx = cpu_play_card(cpu_play_hand, list(d.get("play_sequence", [])), running_count)
         if idx is None:
-            if player_passed:
-                # Both passed — last card to player (they played before CPU passed)
-                player_score = int(d.get("player_score", 0)) + 1
+            if cpu_just_played:
+                # CPU played last in this call but now can't continue — CPU gets the Go point
+                cpu_score = int(d.get("cpu_score", 0)) + 1
+                go_log = list(d.get("peg_log", []))
+                go_log.append({"who": "CPU", "card": None, "pts": 1, "reasons": ["last card"], "count": int(d.get("running_count", 0))})
                 d = {
                     **d,
                     "play_sequence": [],
                     "running_count": 0,
                     "player_passed": False,
                     "cpu_passed": False,
+                    "play_pile": [],
+                    "player_pile": [],
+                    "cpu_pile": [],
+                    "cpu_score": cpu_score,
+                    "current_player": 0,
+                    "cpu_msg": "Go!  +1 (last card)",
+                    "message": "Go! CPU gets 1. New round.",
+                    "peg_log": go_log,
+                }
+                w = check_winner(d)
+                if w:
+                    return w
+                if not d.get("player_play_hand") and not d.get("cpu_play_hand"):
+                    return advance_to_show(d)
+                break
+            elif player_passed or not d.get("player_play_hand"):
+                # Player passed (or has no cards) and CPU can't play — player played last, player gets +1
+                player_score = int(d.get("player_score", 0)) + 1
+                go_log2 = list(d.get("peg_log", []))
+                go_log2.append({"who": "You", "card": None, "pts": 1, "reasons": ["last card"], "count": int(d.get("running_count", 0))})
+                d = {
+                    **d,
+                    "play_sequence": [],
+                    "running_count": 0,
+                    "player_passed": False,
+                    "cpu_passed": False,
+                    "play_pile": [],
+                    "player_pile": [],
+                    "cpu_pile": [],
                     "player_score": player_score,
                     "current_player": 0,
+                    "player_msg": "Go!  +1 (last card)",
                     "message": "Go! You get 1. New round.",
+                    "peg_log": go_log2,
                 }
                 w = check_winner(d)
                 if w:
@@ -411,7 +478,7 @@ def cpu_play_turn(d):
                     return advance_to_show(d)
                 break
             else:
-                d = {**d, "cpu_passed": True, "current_player": 0, "message": "CPU says Go! Play or press G."}
+                d = {**d, "cpu_passed": True, "current_player": 0, "cpu_msg": "CPU says Go!", "message": "CPU says Go! Play or press G."}
                 break
         else:
             card = cpu_play_hand[idx]
@@ -421,11 +488,13 @@ def cpu_play_turn(d):
             pile = list(d.get("play_pile", [])) + [card]
             cpu_pile = list(d.get("cpu_pile", [])) + [card]
             running_count += v
-            pts = score_play_sequence(sequence)
+            pts, reasons = score_play_sequence(sequence)
             cpu_score = int(d.get("cpu_score", 0)) + pts
-            msg = f"CPU plays {card_str(card)}. Count: {running_count}"
+            cmsg = f"CPU plays {card_str(card)}"
             if pts:
-                msg += f"  +{pts}!"
+                cmsg += f"  +{pts} ({', '.join(reasons)})!"
+            cpu_peg_log = list(d.get("peg_log", []))
+            cpu_peg_log.append({"who": "CPU", "card": card_str(card), "pts": pts, "reasons": reasons, "count": running_count})
             d = {
                 **d,
                 "cpu_play_hand": cpu_play_hand,
@@ -436,16 +505,39 @@ def cpu_play_turn(d):
                 "cpu_score": cpu_score,
                 "current_player": 0,
                 "cpu_passed": False,
-                "message": msg,
+                "cpu_msg": cmsg,
+                "message": cmsg,
+                "peg_log": cpu_peg_log,
             }
+            cpu_just_played = True
             w = check_winner(d)
             if w:
                 return w
+            if running_count == 31:
+                # 31 resets sub-round
+                d = {**d, "play_sequence": [], "running_count": 0,
+                     "player_passed": False, "cpu_passed": False,
+                     "play_pile": [], "player_pile": [], "cpu_pile": []}
+                cpu_just_played = False
+                if not d.get("player_play_hand") and not d.get("cpu_play_hand"):
+                    return check_winner(d) or advance_to_show(d)
+                if not d.get("player_play_hand"):
+                    d = {**d, "current_player": 1}
+                    break
+                break  # player leads next sub-round
             if not d.get("player_play_hand") and not d.get("cpu_play_hand"):
                 cpu_score2 = int(d.get("cpu_score", 0)) + 1
-                d = {**d, "cpu_score": cpu_score2, "message": msg + "  +1 last card"}
+                last_log = list(d.get("peg_log", []))
+                last_log.append({"who": "CPU", "card": None, "pts": 1, "reasons": ["last card"], "count": running_count})
+                d = {**d, "cpu_score": cpu_score2, "peg_log": last_log, "cpu_msg": cmsg + "  +1 last card", "message": cmsg + "  +1 last card", "current_player": 1}
                 w = check_winner(d)
-                return w if w else advance_to_show(d)
+                if w:
+                    return w
+                return d  # pause so user sees last card; Space will advance to count
+            if not d.get("player_play_hand"):
+                # Player has no cards — pause after each card so player can watch
+                d = {**d, "current_player": 1}
+                break
             break
 
     return d
@@ -454,15 +546,23 @@ def player_go(d):
     cpu_passed = bool(d.get("cpu_passed", False))
     if cpu_passed:
         cpu_score = int(d.get("cpu_score", 0)) + 1
+        go_log = list(d.get("peg_log", []))
+        go_log.append({"who": "CPU", "card": None, "pts": 1, "reasons": ["go"], "count": int(d.get("running_count", 0))})
         d2 = {
             **d,
             "play_sequence": [],
             "running_count": 0,
             "player_passed": False,
             "cpu_passed": False,
+            "play_pile": [],
+            "player_pile": [],
+            "cpu_pile": [],
             "cpu_score": cpu_score,
             "current_player": 0,
+            "player_msg": "You say Go!",
+            "cpu_msg": "Go!  +1 (last card)",
             "message": "Go! CPU gets 1. New round.",
+            "peg_log": go_log,
         }
         w = check_winner(d2)
         if w:
@@ -471,40 +571,35 @@ def player_go(d):
             return advance_to_show(d2)
         return d2
     else:
-        d2 = {**d, "player_passed": True, "current_player": 1, "message": "You say Go! CPU plays."}
+        d2 = {**d, "player_passed": True, "current_player": 1, "player_msg": "You say Go!", "message": "You say Go! CPU plays."}
         return cpu_play_turn(d2)
 
 def advance_to_show(d):
-    return {**d, "phase": "show", "show_phase": "player", "show_scores": {}, "message": "Pegging done! Count your hands."}
+    return {**d, "phase": "count_prompt", "message": "Pegging complete!"}
 
-def do_show(d):
-    show_phase = str(d.get("show_phase", "player"))
+def _do_advance_to_show(d):
+    d1 = {**d, "phase": "show", "show_phase": "player", "show_scores": {}, "score_breakdown": []}
+    d2 = _score_show_phase(d1, "player")
+    return check_winner(d2) or d2
+
+def _score_show_phase(d, show_phase):
     show_scores = dict(d.get("show_scores", {}))
     starter = d.get("starter")
     dealer = int(d.get("dealer", 0))
-
-    # First press: score and display. Second press: advance.
-    if show_phase in show_scores:
-        return _advance_show(d)
-
     if show_phase == "player":
         hand = list(d.get("player_hand", []))
         pts, breakdown = score_hand(hand, starter)
-        player_score = int(d.get("player_score", 0)) + pts
         show_scores["player"] = pts
-        d2 = {**d, "player_score": player_score, "score_breakdown": breakdown,
-               "message": f"Your hand scores {pts}!", "show_scores": show_scores}
-        return check_winner(d2) or d2
-
+        return {**d, "player_score": int(d.get("player_score", 0)) + pts,
+                "score_breakdown": breakdown, "message": f"Your hand scores {pts}!",
+                "show_scores": show_scores, "show_phase": "player"}
     if show_phase == "cpu":
         hand = list(d.get("cpu_hand", []))
         pts, breakdown = score_hand(hand, starter)
-        cpu_score = int(d.get("cpu_score", 0)) + pts
         show_scores["cpu"] = pts
-        d2 = {**d, "cpu_score": cpu_score, "score_breakdown": breakdown,
-               "message": f"CPU hand scores {pts}.", "show_scores": show_scores}
-        return check_winner(d2) or d2
-
+        return {**d, "cpu_score": int(d.get("cpu_score", 0)) + pts,
+                "score_breakdown": breakdown, "message": f"CPU hand scores {pts}.",
+                "show_scores": show_scores, "show_phase": "cpu"}
     if show_phase == "crib":
         crib = list(d.get("crib", []))
         pts, breakdown = score_hand(crib, starter, is_crib=True)
@@ -513,40 +608,47 @@ def do_show(d):
             d2 = {**d, "player_score": int(d.get("player_score", 0)) + pts}
         else:
             d2 = {**d, "cpu_score": int(d.get("cpu_score", 0)) + pts}
-        d2 = {**d2, "score_breakdown": breakdown, "show_scores": show_scores,
-               "message": f"Crib scores {pts}."}
-        return check_winner(d2) or d2
-
+        return {**d2, "score_breakdown": breakdown, "show_scores": show_scores,
+                "message": f"Crib scores {pts}.", "show_phase": "crib"}
     return d
+
+def do_show(d):
+    return _advance_show(d)
 
 def _advance_show(d):
     show_phase = str(d.get("show_phase", "player"))
     dealer = int(d.get("dealer", 0))
     if show_phase == "player":
-        return {**d, "show_phase": "cpu", "score_breakdown": []}
+        d2 = _score_show_phase({**d, "show_phase": "cpu", "score_breakdown": []}, "cpu")
+        return check_winner(d2) or d2
     if show_phase == "cpu":
-        return {**d, "show_phase": "crib", "score_breakdown": []}
+        d2 = _score_show_phase({**d, "show_phase": "crib", "score_breakdown": []}, "crib")
+        return check_winner(d2) or d2
     if show_phase == "crib":
         d2 = {**d, "phase": "deal", "dealer": 1 - dealer}
-        return check_winner(d2) or d2
+        winner = check_winner(d2)
+        if winner:
+            return winner
+        return deal(d2)
     return d
 
 # ── Init / Update / View ──────────────────────────────────────────────────────
 
 def init(size, args):
-    effects = [SetTitle("Cribbage"), SetStatus("Cribbage vs CPU"), SetMouseTracking(True)]
+    effects = [SetTitle("Cribbage"), SetStatus("Cribbage vs CPU")]
     if state.get("screen") is None:
         effects.append(SetState(blank()))
     return effects
 
 def update(event):
-    if isinstance(event, Resize):
-        return []
-    d = load()
-    if isinstance(event, MouseEvent) and event.pressed:
-        return _mouse(d, event.x, event.y)
-    if isinstance(event, KeyEvent) and event.pressed:
-        return _key(d, event.key)
+    if isinstance(event, MouseEvent):
+        if not event.pressed:
+            return []
+        return _mouse(load(), event.x, event.y)
+    if isinstance(event, KeyEvent):
+        if not event.pressed:
+            return []
+        return _key(load(), event.key)
     return []
 
 def _key(d, key):
@@ -555,6 +657,9 @@ def _key(d, key):
 
     if key == "q":
         return [SetState(blank()), SetStatus("Cribbage vs CPU")]
+
+    if key == "l" and str(d.get("phase", "")) in ("play", "count_prompt", "show"):
+        return [SetState({"peg_panel_open": not bool(d.get("peg_panel_open", False))})]
 
     if screen == "menu":
         if key in ("return", "space"):
@@ -580,9 +685,21 @@ def _key(d, key):
         return []
 
     if phase == "play":
+        if int(d.get("current_player", 0)) == 1 and not d.get("player_play_hand"):
+            if key in ("return", "space"):
+                if not d.get("cpu_play_hand"):
+                    d2 = {**_do_advance_to_show(d), "peg_panel_open": False}
+                else:
+                    d2 = {**cpu_play_turn(d), "peg_panel_open": False}
+                return [SetState(d2), SetStatus(d2["message"])]
+            return []
         if int(d.get("current_player", 0)) != 0:
             return []
-        if key in ("g", "space"):
+        if key == "g":
+            running = int(d.get("running_count", 0))
+            can_play = any(running + card_value(c[0]) <= 31 for c in list(d.get("player_play_hand", [])))
+            if can_play:
+                return []
             d2 = player_go(d)
             return [SetState(d2), SetStatus(d2["message"])]
         if key in "1234":
@@ -592,8 +709,14 @@ def _key(d, key):
                 return [SetState(d2), SetStatus(d2["message"])]
         return []
 
-    if phase == "show":
+    if phase == "count_prompt":
         if key in ("return", "space", "n"):
+            d2 = {**_do_advance_to_show(d), "peg_panel_open": False}
+            return [SetState(d2), SetStatus(d2["message"])]
+        return []
+
+    if phase == "show":
+        if key in ("return", "n"):
             d2 = do_show(d)
             return [SetState(d2), SetStatus(d2["message"])]
         return []
@@ -648,16 +771,15 @@ def _mouse(d, x, y):
         if hit is not None:
             d2 = play_card(d, hit)
             return [SetState(d2), SetStatus(d2["message"])]
-        bx, by, bw, bh = _go_btn_rect()
-        if bx <= x <= bx + bw and by <= y <= by + bh:
-            d2 = player_go(d)
-            return [SetState(d2), SetStatus(d2["message"])]
+        return []
+
+    if phase == "count_prompt":
         return []
 
     if phase == "show":
-        panel_h = CARD_H + 130.0
+        panel_h = CARD_H + 165.0
         panel_y = (sdk.canvas_height - panel_h) / 2
-        btn_y = panel_y + panel_h - 44
+        btn_y = panel_y + panel_h - 48
         if sdk.canvas_width / 2 - 90 <= x <= sdk.canvas_width / 2 + 90 and btn_y <= y <= btn_y + 34:
             d2 = do_show(d)
             return [SetState(d2), SetStatus(d2["message"])]
@@ -687,10 +809,6 @@ def _confirm_btn_rect():
     bw, bh = 160.0, 40.0
     return (w - bw) / 2, h - 70.0, bw, bh
 
-def _go_btn_rect():
-    w, h = sdk.canvas_width, sdk.canvas_height
-    return w - 120.0, h - 70.0, 100.0, 36.0
-
 def _hit_card(d, x, y, hand_key):
     hand = list(d.get(hand_key, []))
     if not hand:
@@ -702,6 +820,8 @@ def _hit_card(d, x, y, hand_key):
         if cx <= x <= cx + CARD_W and cy <= y <= cy + CARD_H:
             return i
     return None
+
+PEG_PANEL_W = 180.0
 
 # ── Drawing ───────────────────────────────────────────────────────────────────
 
@@ -715,9 +835,11 @@ def view():
     elif phase == "discard":
         footer = FooterKeys([("1-6", "select card"), ("enter", "confirm"), ("q", "quit")])
     elif phase == "play":
-        footer = FooterKeys([("1-4", "play"), ("space/g", "go"), ("q", "quit")])
+        footer = FooterKeys([("1-4", "play"), ("g", "go"), ("l", "peg log"), ("q", "quit")])
+    elif phase == "count_prompt":
+        footer = FooterKeys([("enter", "count cards"), ("l", "peg log"), ("q", "quit")])
     elif phase == "show":
-        footer = FooterKeys([("enter", "next"), ("q", "quit")])
+        footer = FooterKeys([("enter", "next"), ("l", "peg log"), ("q", "quit")])
     elif phase == "game_over":
         footer = FooterKeys([("r", "new game"), ("q", "quit")])
     else:
@@ -747,9 +869,9 @@ def _draw_menu():
     cmds.append(CanvasText(w/2, by + 25, "Start Game", size=18.0, color=C_BG, bold=True, align="center_center"))
     return cmds
 
-def _draw_card(cmds, x, y, card, selected=False, face_up=True, small=False):
-    w = CARD_W * (0.7 if small else 1.0)
-    h = CARD_H * (0.7 if small else 1.0)
+def _draw_card(cmds, x, y, card, selected=False, face_up=True, scale=1.0):
+    w = CARD_W * scale
+    h = CARD_H * scale
     border = C_ACCENT if selected else C_BORDER
     bg = "#2a2a3a" if selected else C_SURFACE
     cmds.append(CanvasRect(x - 1, y - 1, w + 2, h + 2, border, radius=6.0))
@@ -761,9 +883,9 @@ def _draw_card(cmds, x, y, card, selected=False, face_up=True, small=False):
     col = card_color(card)
     rank = RANKS[r]
     suit = SUITS[s]
-    fs = 10.0 if small else 13.0
-    corner_suit_size = 10.0 if small else 14.0
-    center_suit_size = 13.0 if small else 20.0
+    fs = 13.0 * scale
+    corner_suit_size = 14.0 * scale
+    center_suit_size = 20.0 * scale
     is_heart = suit == "❤"
     corner_size = (corner_suit_size - 3.0) if is_heart else corner_suit_size
     center_size = (center_suit_size - 5.0) if is_heart else center_suit_size
@@ -783,84 +905,87 @@ def _draw_game(d):
 
     _draw_scores(cmds, w, h, player_score, cpu_score, dealer)
 
-    if phase in ("discard", "play"):
+    if phase in ("discard", "play", "count_prompt"):
         _draw_crib_area(cmds, w, h, dealer, list(d.get("crib", [])))
 
-    cmds.append(CanvasText(w / 2, 52.0, message, size=13.0, color=C_YELLOW, align="center_center"))
+    if phase not in ("count_prompt", "show"):
+        cmds.append(CanvasText(w / 2, 62.0, message, size=13.0, color=C_YELLOW, align="center_center"))
 
     breakdown = list(d.get("score_breakdown", []))
     if breakdown and phase == "show":
-        cmds.append(CanvasText(w / 2, 68.0, "  ·  ".join(breakdown), size=10.0, color=C_MUTED, align="center_center"))
+        cmds.append(CanvasText(w / 2, 78.0, "  ·  ".join(breakdown), size=10.0, color=C_MUTED, align="center_center"))
 
     # Starter — left side, only shown after discard phase
     if starter and phase != "discard":
         sx = 18.0
         sy = h / 2 - CARD_H / 2 - 10
-        cmds.append(CanvasText(sx + CARD_W / 2, sy - 14, "Starter", size=10.0, color=C_MUTED, align="center_center"))
         _draw_card(cmds, sx, sy, starter)
 
     # CPU area (discard phase only — show phase draws its own layout)
     if phase == "discard":
         cpu_hand = list(d.get("cpu_hand", []))
-        cy = 90.0
+        cy = 104.0
         sx = _hand_x_start(len(cpu_hand))
         cmds.append(CanvasText(w / 2, cy - 14, f"CPU Hand ({len(cpu_hand)})", size=10.0, color=C_MUTED, align="center_center"))
         for i, card in enumerate(cpu_hand):
             cx = sx + i * (CARD_W + CARD_GAP)
             _draw_card(cmds, cx, cy, card, face_up=False)
 
-    elif phase == "play":
+    elif phase in ("play", "count_prompt"):
         cpu_play = list(d.get("cpu_play_hand", []))
-        cy = 90.0
+        cy = 104.0
         n = max(len(cpu_play), 1)
         sx = _hand_x_start(n)
-        cmds.append(CanvasText(w / 2, cy - 14, f"CPU ({len(cpu_play)} cards)", size=10.0, color=C_MUTED, align="center_center"))
+        cpu_label = "CPU's Hand" if phase == "count_prompt" else f"CPU ({len(cpu_play)} cards)"
+        cmds.append(CanvasText(w / 2, cy - 14, cpu_label, size=10.0, color=C_MUTED, align="center_center"))
         for i in range(len(cpu_play)):
             cx = sx + i * (CARD_W + CARD_GAP)
             _draw_card(cmds, cx, cy, None, face_up=False)
 
-        # Two separate stacks — CPU left, player right, count badge in center
         running = int(d.get("running_count", 0))
-        STACK_OFFSET = 12.0
-        sw = CARD_W * 0.7
-        sh = CARD_H * 0.7
-        mid_y = h / 2 - sh / 2 - 10
-
         cpu_pile_cards = list(d.get("cpu_pile", []))
         player_pile_cards = list(d.get("player_pile", []))
+        PILE_SCALE = 1.15
+        STACK_OFFSET = 14.0
+        sw = CARD_W * PILE_SCALE
+        sh = CARD_H * PILE_SCALE
+        mid_y = h / 2 - sh / 2 - 10
 
         # CPU stack — left of center
         if cpu_pile_cards:
             n = len(cpu_pile_cards)
             cpu_stack_x = w / 2 - sw - 50 - (n - 1) * STACK_OFFSET
-            cmds.append(CanvasText(cpu_stack_x + (sw + (n-1)*STACK_OFFSET)/2, mid_y - 14, "CPU played", size=9.0, color=C_MUTED, align="center_center"))
             for i, card in enumerate(cpu_pile_cards):
-                _draw_card(cmds, cpu_stack_x + i * STACK_OFFSET, mid_y, card, small=True)
+                _draw_card(cmds, cpu_stack_x + i * STACK_OFFSET, mid_y, card, scale=PILE_SCALE)
 
         # Player stack — right of center
         if player_pile_cards:
             n = len(player_pile_cards)
             player_stack_x = w / 2 + 50
-            cmds.append(CanvasText(player_stack_x + (sw + (n-1)*STACK_OFFSET)/2, mid_y - 14, "You played", size=9.0, color=C_MUTED, align="center_center"))
             for i, card in enumerate(player_pile_cards):
-                _draw_card(cmds, player_stack_x + i * STACK_OFFSET, mid_y, card, small=True)
+                _draw_card(cmds, player_stack_x + i * STACK_OFFSET, mid_y, card, scale=PILE_SCALE)
 
         # Count badge in center
         if cpu_pile_cards or player_pile_cards:
             cmds.append(CanvasRect(w/2 - 20, mid_y + sh/2 - 14, 40, 28, C_SURFACE, radius=6.0))
             cmds.append(CanvasText(w/2, mid_y + sh/2, str(running), size=16.0, color=C_YELLOW, bold=True, align="center_center"))
 
-        # Go button
-        cur = int(d.get("current_player", 0))
-        bx, by, bw, bh = _go_btn_rect()
-        running = int(d.get("running_count", 0))
-        can_play = any(running + card_value(c[0]) <= 31 for c in list(d.get("player_play_hand", [])))
-        go_col = C_RED if cur == 0 and not can_play else "#313244"
-        cmds.append(CanvasRect(bx, by, bw, bh, go_col, radius=6.0))
-        cmds.append(CanvasText(bx + bw / 2, by + bh / 2, "Go (G)", size=12.0, color=C_TEXT, align="center_center"))
+        if phase == "play":
+            # CPU play message — below CPU hand row
+            cpu_msg = str(d.get("cpu_msg", ""))
+            if cpu_msg:
+                cmds.append(CanvasText(w / 2, cy + CARD_H + 14, cpu_msg, size=10.0, color=C_MUTED, align="center_center"))
 
-        if cur == 1:
-            cmds.append(CanvasText(w / 2, h - 110.0, "CPU thinking...", size=11.0, color=C_MUTED, align="center_center"))
+            cur = int(d.get("current_player", 0))
+            if cur == 1:
+                if not d.get("player_play_hand"):
+                    if not d.get("cpu_play_hand"):
+                        cmds.append(CanvasText(w / 2, h - 110.0, "Press Enter to Count Points", size=11.0, color=C_ACCENT, align="center_center"))
+                    else:
+                        cmds.append(CanvasText(w / 2, h - 110.0, "Press Enter to continue →", size=11.0, color=C_ACCENT, align="center_center"))
+                else:
+                    cmds.append(CanvasText(w / 2, h - 110.0, "CPU thinking...", size=11.0, color=C_MUTED, align="center_center"))
+
 
     # Player hand area
     if phase == "discard":
@@ -883,7 +1008,7 @@ def _draw_game(d):
         cmds.append(CanvasText(bx + bw / 2, by + bh / 2, "Confirm Discard", size=13.0,
                                color=C_BG if ready else C_MUTED, bold=ready, align="center_center"))
 
-    elif phase == "play":
+    elif phase in ("play", "count_prompt"):
         hand = list(d.get("player_play_hand", []))
         running = int(d.get("running_count", 0))
         cur = int(d.get("current_player", 0))
@@ -896,6 +1021,10 @@ def _draw_game(d):
             _draw_card(cmds, cx, cy, card, selected=(cur == 0 and can))
             cmds.append(CanvasText(cx + CARD_W / 2, cy + CARD_H + 6, str(i + 1), size=9.0,
                                    color=C_TEXT if can else C_MUTED, align="center_center"))
+        if phase == "play":
+            player_msg = str(d.get("player_msg", ""))
+            if player_msg:
+                cmds.append(CanvasText(w / 2, cy + CARD_H + 22, player_msg, size=10.0, color=C_MUTED, align="center_center"))
 
     elif phase == "show":
         show_phase = str(d.get("show_phase", "player"))
@@ -918,7 +1047,7 @@ def _draw_game(d):
         total_w = n * CARD_W + (n - 1) * CARD_GAP
         panel_pad = 28.0
         panel_w = min(total_w + panel_pad * 2, w - 40)
-        panel_h = CARD_H + 130.0
+        panel_h = CARD_H + 165.0
         panel_x = (w - panel_w) / 2
         panel_y = (h - panel_h) / 2
 
@@ -940,9 +1069,6 @@ def _draw_game(d):
             cx = cards_x + i * (CARD_W + CARD_GAP) + (12.0 if i >= len(active_hand) else 0)
             is_starter = i == len(active_hand)
             _draw_card(cmds, cx, cards_y, card, selected=is_starter)
-        if starter:
-            starter_label_x = cards_x + len(active_hand) * (CARD_W + CARD_GAP) + 12 + CARD_W / 2
-            cmds.append(CanvasText(starter_label_x, cards_y - 12, "starter", size=8.0, color=C_MUTED, align="center_center"))
 
         # Score
         pts = show_scores.get(show_phase)
@@ -951,16 +1077,11 @@ def _draw_game(d):
             cmds.append(CanvasText(w / 2, score_y, str(pts) + " pts", size=22.0, color=C_GREEN, bold=True, align="center_center"))
             breakdown = list(d.get("score_breakdown", []))
             if breakdown:
-                cmds.append(CanvasText(w / 2, score_y + 28, "  ·  ".join(breakdown), size=10.0, color=C_MUTED, align="center_center"))
-        else:
-            cmds.append(CanvasText(w / 2, score_y + 8, "press enter to count", size=11.0, color=C_MUTED, align="center_center"))
+                cmds.append(CanvasText(w / 2, score_y + 30, "  ·  ".join(breakdown), size=10.0, color=C_MUTED, align="center_center"))
 
         # Next button
-        btn_y = panel_y + panel_h - 44
-        already_scored = show_phase in show_scores
-        if not already_scored:
-            lbl = "Count →"
-        elif show_phase == "player":
+        btn_y = panel_y + panel_h - 48
+        if show_phase == "player":
             lbl = "CPU Hand →"
         elif show_phase == "cpu":
             lbl = "Count Crib →"
@@ -985,7 +1106,66 @@ def _draw_game(d):
         cmds.append(CanvasRect(bx, by, bw, bh, C_ACCENT, radius=6.0))
         cmds.append(CanvasText(bx + bw / 2, by + bh / 2, "New Game", size=14.0, color=C_BG, bold=True, align="center_center"))
 
+    if phase == "count_prompt":
+        cmds.append(CanvasText(w / 2, h - 110.0, "Press Enter to Count Points", size=11.0, color=C_ACCENT, align="center_center"))
+
+    _draw_peg_panel(cmds, d, w, h)
+
     return cmds
+
+def _draw_peg_panel(cmds, d, w, h):
+    phase = str(d.get("phase", ""))
+    if phase not in ("play", "count_prompt", "show"):
+        return
+    if not bool(d.get("peg_panel_open", False)):
+        return
+
+    peg_log = list(d.get("peg_log", []))
+    px = w - PEG_PANEL_W
+    py = 182.0
+    ph = h - py - 186.0
+
+    cmds.append(CanvasRect(px - 1, py, PEG_PANEL_W + 1, ph, C_BORDER))
+    cmds.append(CanvasRect(px, py, PEG_PANEL_W, ph, "#16161e"))
+    cmds.append(CanvasText(px + PEG_PANEL_W / 2, py + 13, "Pegging  ·  By Card", size=9.5, color=C_YELLOW, bold=True, align="center_center"))
+    cmds.append(CanvasRect(px, py + 23, PEG_PANEL_W, 1, C_BORDER))
+
+    EH = 19.0
+    list_y = py + 27.0
+    visible = int((ph - 30) / EH)
+    entries = peg_log[-visible:] if len(peg_log) > visible else peg_log
+
+    if not entries:
+        cmds.append(CanvasText(px + PEG_PANEL_W / 2, py + ph / 2, "No pegging yet", size=9.0, color=C_MUTED, align="center_center"))
+        return
+
+    # Column x offsets (left-aligned text, panel width = 230)
+    # who(6) | card/label(30) | =count(62) | +pts(92) | reason(112)
+    for i, e in enumerate(entries):
+        ey = list_y + i * EH
+        who = e.get("who", "")
+        card = e.get("card")
+        pts = int(e.get("pts", 0))
+        reasons = e.get("reasons", [])
+        count = int(e.get("count", 0))
+
+        if pts > 0:
+            cmds.append(CanvasRect(px + 2, ey, PEG_PANEL_W - 4, EH - 1, "#1e1e32", radius=2.0))
+
+        who_col = C_BLUE if who == "You" else C_RED
+        cmds.append(CanvasText(px + 6, ey + 5, who, size=8.0, color=who_col, bold=True))
+
+        if card:
+            cmds.append(CanvasText(px + 30, ey + 5, card, size=8.0, color=C_TEXT))
+            cmds.append(CanvasText(px + 62, ey + 5, f"={count}", size=7.5, color=C_MUTED))
+        else:
+            lbl = reasons[0] if reasons else ""
+            cmds.append(CanvasText(px + 30, ey + 5, lbl, size=8.0, color=C_MUTED))
+
+        if pts > 0:
+            cmds.append(CanvasText(px + 92, ey + 5, f"+{pts}", size=9.0, color=C_GREEN, bold=True))
+            rsn = ", ".join(reasons)
+            cmds.append(CanvasText(px + 112, ey + 5, rsn, size=7.0, color=C_MUTED))
 
 def _draw_crib_area(cmds, w, h, dealer, crib):
     # Position to the right of the dealer's hand area
@@ -1008,24 +1188,29 @@ def _draw_crib_area(cmds, w, h, dealer, crib):
 
 def _draw_scores(cmds, w, h, player_score, cpu_score, dealer):
     pad = 14.0
-    cmds.append(CanvasRect(pad - 4, 6, 130, 38, C_SURFACE, radius=6.0))
+    box_top = 6
+    box_h = 40
+    box_bottom = box_top + box_h
+
+    cmds.append(CanvasRect(pad - 4, box_top, 130, box_h, C_SURFACE, radius=6.0))
     you_tag = " · DEALER" if dealer == 0 else ""
-    cmds.append(CanvasText(pad, 14, "YOU" + you_tag, size=9.0, color=C_YELLOW if dealer == 0 else C_MUTED))
-    cmds.append(CanvasText(pad, 27, str(player_score), size=18.0, color=C_BLUE, bold=True))
+    cmds.append(CanvasText(pad, box_top + 7, "YOU" + you_tag, size=9.0, color=C_YELLOW if dealer == 0 else C_MUTED))
+    cmds.append(CanvasText(pad, box_top + 19, str(player_score), size=16.0, color=C_BLUE, bold=True))
 
     rx = w - 144.0
-    cmds.append(CanvasRect(rx - 4, 6, 130, 38, C_SURFACE, radius=6.0))
+    cmds.append(CanvasRect(rx - 4, box_top, 130, box_h, C_SURFACE, radius=6.0))
     cpu_tag = " · DEALER" if dealer == 1 else ""
-    cmds.append(CanvasText(rx, 14, "CPU" + cpu_tag, size=9.0, color=C_YELLOW if dealer == 1 else C_MUTED))
-    cmds.append(CanvasText(rx, 27, str(cpu_score), size=18.0, color=C_RED, bold=True))
+    cmds.append(CanvasText(rx, box_top + 7, "CPU" + cpu_tag, size=9.0, color=C_YELLOW if dealer == 1 else C_MUTED))
+    cmds.append(CanvasText(rx, box_top + 19, str(cpu_score), size=16.0, color=C_RED, bold=True))
 
-    bar_w = w - 300.0
-    bar_x = 150.0
-    cmds.append(CanvasRect(bar_x, 14, bar_w, 8, C_BORDER, radius=4.0))
+    bar_w = w - 304.0
+    bar_x = 148.0
+    bar_mid = box_top + box_h / 2
+    cmds.append(CanvasRect(bar_x, bar_mid - 8, bar_w, 7, C_BORDER, radius=4.0))
     p_fill = min(player_score / WIN_SCORE, 1.0) * bar_w
     c_fill = min(cpu_score / WIN_SCORE, 1.0) * bar_w
     if p_fill > 0:
-        cmds.append(CanvasRect(bar_x, 14, p_fill, 8, C_BLUE, radius=4.0))
-    cmds.append(CanvasRect(bar_x, 26, bar_w, 8, C_BORDER, radius=4.0))
+        cmds.append(CanvasRect(bar_x, bar_mid - 8, p_fill, 7, C_BLUE, radius=4.0))
+    cmds.append(CanvasRect(bar_x, bar_mid + 1, bar_w, 7, C_BORDER, radius=4.0))
     if c_fill > 0:
-        cmds.append(CanvasRect(bar_x, 26, c_fill, 8, C_RED, radius=4.0))
+        cmds.append(CanvasRect(bar_x, bar_mid + 1, c_fill, 7, C_RED, radius=4.0))
