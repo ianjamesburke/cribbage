@@ -5,13 +5,18 @@ from __future__ import annotations
 import random
 import itertools
 
-import plexi_sdk as sdk
 from plexi_sdk import state
 from plexi_sdk.effects import SetState, SetStatus, SetTitle
 from plexi_sdk.events import KeyEvent, MouseEvent, Resize
 from plexi_sdk.ui import AppBar, Canvas, CanvasCircle, CanvasRect, CanvasText, Column, FooterKeys
 
 # ── Constants ─────────────────────────────────────────────────────────────────
+
+# Viewport dimensions, owned by this app. The host reports them through the
+# `init` size tuple and `Resize`; `plexi_sdk` neither declares nor maintains
+# them, so they live here rather than as attributes stashed on the SDK module.
+_canvas_width: float = 0.0
+_canvas_height: float = 0.0
 
 SUITS = ["♠️", "❤", "♦️", "♣️"]
 RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"]
@@ -635,12 +640,19 @@ def _advance_show(d):
 # ── Init / Update / View ──────────────────────────────────────────────────────
 
 def init(size, args):
+    global _canvas_width, _canvas_height
+    _canvas_width, _canvas_height = size
     effects = [SetTitle("Cribbage"), SetStatus("Cribbage vs CPU")]
     if state.get("screen") is None:
         effects.append(SetState(blank()))
     return effects
 
 def update(event):
+    global _canvas_width, _canvas_height
+    if isinstance(event, Resize):
+        _canvas_width = event.width
+        _canvas_height = event.height
+        return []
     if isinstance(event, MouseEvent):
         if not event.pressed:
             return []
@@ -662,13 +674,13 @@ def _key(d, key):
         return [SetState({"peg_panel_open": not bool(d.get("peg_panel_open", False))})]
 
     if screen == "menu":
-        if key in ("return", "space"):
+        if key in ("enter", "space"):
             d2 = deal({**blank(), "screen": "game"})
             return [SetState(d2), SetStatus("Deal!")]
         return []
 
     if phase == "discard":
-        if key in ("return", "space"):
+        if key in ("enter", "space"):
             if len(list(d.get("selected", []))) == 2:
                 d2 = do_discard(d)
                 return [SetState(d2), SetStatus(d2["message"])]
@@ -686,7 +698,7 @@ def _key(d, key):
 
     if phase == "play":
         if int(d.get("current_player", 0)) == 1 and not d.get("player_play_hand"):
-            if key in ("return", "space"):
+            if key in ("enter", "space"):
                 if not d.get("cpu_play_hand"):
                     d2 = {**_do_advance_to_show(d), "peg_panel_open": False}
                 else:
@@ -710,25 +722,25 @@ def _key(d, key):
         return []
 
     if phase == "count_prompt":
-        if key in ("return", "space", "n"):
+        if key in ("enter", "space", "n"):
             d2 = {**_do_advance_to_show(d), "peg_panel_open": False}
             return [SetState(d2), SetStatus(d2["message"])]
         return []
 
     if phase == "show":
-        if key in ("return", "n"):
+        if key in ("enter", "n"):
             d2 = do_show(d)
             return [SetState(d2), SetStatus(d2["message"])]
         return []
 
     if phase == "deal":
-        if key in ("return", "space", "d"):
+        if key in ("enter", "space", "d"):
             d2 = deal(d)
             return [SetState(d2), SetStatus(d2["message"])]
         return []
 
     if phase == "game_over":
-        if key in ("return", "space", "r"):
+        if key in ("enter", "space", "r"):
             d2 = deal({**blank(), "screen": "game"})
             return [SetState(d2), SetStatus("New game!")]
         return []
@@ -740,7 +752,7 @@ def _mouse(d, x, y):
     phase = str(d.get("phase", "deal"))
 
     if screen == "menu":
-        w, h = sdk.canvas_width, sdk.canvas_height
+        w, h = _canvas_width, _canvas_height
         bx = (w - 200) / 2
         by = h / 2 + 10
         if bx <= x <= bx + 200 and by <= y <= by + 50:
@@ -778,9 +790,9 @@ def _mouse(d, x, y):
 
     if phase == "show":
         panel_h = CARD_H + 165.0
-        panel_y = (sdk.canvas_height - panel_h) / 2
+        panel_y = (_canvas_height - panel_h) / 2
         btn_y = panel_y + panel_h - 48
-        if sdk.canvas_width / 2 - 90 <= x <= sdk.canvas_width / 2 + 90 and btn_y <= y <= btn_y + 34:
+        if _canvas_width / 2 - 90 <= x <= _canvas_width / 2 + 90 and btn_y <= y <= btn_y + 34:
             d2 = do_show(d)
             return [SetState(d2), SetStatus(d2["message"])]
         return []
@@ -802,10 +814,10 @@ CARD_GAP = 8.0
 
 def _hand_x_start(n):
     total = n * CARD_W + (n - 1) * CARD_GAP
-    return (sdk.canvas_width - total) / 2
+    return (_canvas_width - total) / 2
 
 def _confirm_btn_rect():
-    w, h = sdk.canvas_width, sdk.canvas_height
+    w, h = _canvas_width, _canvas_height
     bw, bh = 160.0, 40.0
     return (w - bw) / 2, h - 70.0, bw, bh
 
@@ -813,7 +825,7 @@ def _hit_card(d, x, y, hand_key):
     hand = list(d.get(hand_key, []))
     if not hand:
         return None
-    cy = sdk.canvas_height - 160.0
+    cy = _canvas_height - 160.0
     sx = _hand_x_start(len(hand))
     for i in range(len(hand)):
         cx = sx + i * (CARD_W + CARD_GAP)
@@ -847,20 +859,20 @@ def view():
 
     return Column([
         AppBar("Cribbage"),
-        Canvas(_draw(d), width=sdk.canvas_width, height=100.0, grow=True),
+        Canvas(_draw(d), width=_canvas_width, height=100.0, grow=True),
         footer,
     ], padding=0, gap=0, grow=True)
 
 def _draw(d):
-    if sdk.canvas_width <= 0 or sdk.canvas_height <= 0:
+    if _canvas_width <= 0 or _canvas_height <= 0:
         return []
     if str(d.get("screen", "menu")) == "menu":
         return _draw_menu()
     return _draw_game(d)
 
 def _draw_menu():
-    w, h = sdk.canvas_width, sdk.canvas_height
-    cmds = []
+    w, h = _canvas_width, _canvas_height
+    cmds: list = []
     cmds.append(CanvasText(w/2, h/2 - 80, "CRIBBAGE", size=42.0, color=C_ACCENT, bold=True, align="center_center"))
     cmds.append(CanvasText(w/2, h/2 - 35, "vs CPU  ·  First to 121", size=14.0, color=C_MUTED, align="center_center"))
     bx = (w - 200) / 2
@@ -894,8 +906,8 @@ def _draw_card(cmds, x, y, card, selected=False, face_up=True, scale=1.0):
     cmds.append(CanvasText(x + w / 2, y + h / 2, suit, size=center_size, color=col, align="center_center"))
 
 def _draw_game(d):
-    cmds = []
-    w, h = sdk.canvas_width, sdk.canvas_height
+    cmds: list = []
+    w, h = _canvas_width, _canvas_height
     phase = str(d.get("phase", "deal"))
     dealer = int(d.get("dealer", 0))
     player_score = int(d.get("player_score", 0))
